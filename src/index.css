@@ -1,0 +1,103 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--app-font-family);
+  color: var(--app-color-text);
+  background-color: var(--app-color-bg-layout);
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-readonly-input.ant-input,
+.app-readonly-input.ant-input-disabled,
+.app-readonly-input .ant-select-selector {
+  background-color: var(--app-color-bg-disabled) !important;
+  color: var(--app-color-text-secondary) !important;
+  cursor: not-allowed;
+}
+
+.app-data-table .ant-table-thead > tr > th {
+  background-color: var(--app-color-bg-disabled) !important;
+  color: var(--app-color-text) !important;
+  font-weight: 600 !important;
+  border-bottom: 1px solid var(--app-color-border) !important;
+}
+
+.app-data-table .ant-table-tbody > tr > td {
+  border-bottom: 1px solid var(--app-color-border) !important;
+}
+
+.app-costume-card-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+  min-height: 2.8em;
+}
+
+/* Mẫu in Phiếu thuê khổ A4 (4.3.6): ẩn trên màn hình, chỉ hiển thị khi window.print() */
+.print-only-slip {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body,
+  html,
+  #root {
+    background: var(--app-color-bg-container) !important;
+  }
+
+  .no-print,
+  .ant-layout-header,
+  .ant-layout-sider,
+  .ant-layout-footer {
+    display: none !important;
+  }
+
+  .ant-layout-content {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: var(--app-color-bg-container) !important;
+  }
+
+  .print-only-slip {
+    display: block !important;
+    color: var(--app-color-text);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .print-only-slip table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6px 0 10px;
+  }
+
+  .print-only-slip th,
+  .print-only-slip td {
+    border: 1px solid var(--app-color-text);
+    padding: 4px 6px;
+    text-align: left;
+  }
+
+  .print-only-slip th {
+    background-color: var(--app-color-bg-disabled) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
