@@ -146,7 +146,7 @@ export function InternalLayout() {
       <Header
         style={{
           height: 60,
-          lineHeight: '60px',
+          lineHeight: 'normal',
           padding: `0 ${token.paddingLG}px`,
           backgroundColor: token.colorBgContainer,
           borderBottom: `1px solid ${token.colorBorder}`,
@@ -183,12 +183,26 @@ export function InternalLayout() {
               count={unreadInternalNotificationCount}
               overflowCount={99}
               size="small"
+              offset={[-4, 6]}
             >
               <Button
                 type="text"
-                icon={<BellOutlined style={{ fontSize: 18 }} />}
+                icon={<BellOutlined style={{ fontSize: 20 }} />}
                 onClick={() => navigate('/admin/notifications')}
                 aria-label={MESSAGES.layout.internal.notificationsTooltip}
+                style={{
+                  width: 38,
+                  height: 38,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: location.pathname.startsWith('/admin/notifications')
+                    ? token.colorPrimary
+                    : token.colorText,
+                  backgroundColor: location.pathname.startsWith('/admin/notifications')
+                    ? token.colorPrimaryBg
+                    : 'transparent',
+                }}
               />
             </Badge>
           </Tooltip>

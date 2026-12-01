@@ -6,6 +6,7 @@ import {
   Flex,
   Grid,
   Space,
+  Tooltip,
   Typography,
   theme,
 } from 'antd';
@@ -104,6 +105,7 @@ export function CustomerHeader() {
   const isCartActive =
     location.pathname === '/cart' || location.pathname === '/checkout';
   const isMyOrdersActive = location.pathname.startsWith('/my-orders');
+  const isNotificationsActive = location.pathname.startsWith('/notifications');
 
   // Wireframe 4.1.9 mục 5: giỏ có >= 1 dòng hiện "Giỏ thuê · N", giỏ rỗng chỉ hiện "Giỏ thuê"
   const cartButtonLabel =
@@ -173,7 +175,7 @@ export function CustomerHeader() {
               <>
                 <Button
                   type="text"
-                  icon={<ShoppingCartOutlined />}
+                  icon={<ShoppingCartOutlined style={{ fontSize: 17 }} />}
                   onClick={() => navigate('/cart')}
                   style={{
                     fontWeight: isCartActive ? 600 : 500,
@@ -196,14 +198,32 @@ export function CustomerHeader() {
                   {MESSAGES.layout.customer.myOrders}
                 </Button>
 
-                <Badge count={unreadCustomerNotificationCount} overflowCount={99} size="small">
-                  <Button
-                    type="text"
-                    icon={<BellOutlined />}
-                    onClick={() => navigate('/notifications')}
-                    aria-label={MESSAGES.layout.customer.notifications}
-                  />
-                </Badge>
+                <Tooltip title={MESSAGES.layout.customer.notifications}>
+                  <Badge
+                    count={unreadCustomerNotificationCount}
+                    overflowCount={99}
+                    size="small"
+                    offset={[-4, 6]}
+                  >
+                    <Button
+                      type="text"
+                      icon={<BellOutlined style={{ fontSize: 20 }} />}
+                      onClick={() => navigate('/notifications')}
+                      aria-label={MESSAGES.layout.customer.notifications}
+                      style={{
+                        width: 38,
+                        height: 38,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: isNotificationsActive ? token.colorPrimary : token.colorText,
+                        backgroundColor: isNotificationsActive
+                          ? token.colorPrimaryBg
+                          : 'transparent',
+                      }}
+                    />
+                  </Badge>
+                </Tooltip>
 
                 <Dropdown menu={{ items: customerDropdownItems }} trigger={['click']}>
                   <Button type="default" icon={<UserOutlined />}>
