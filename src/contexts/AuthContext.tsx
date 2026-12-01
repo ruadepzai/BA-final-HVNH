@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MESSAGES } from '@/constants/messages';
 import { getPermissionsForStaff } from '@/constants/permissions';
 import {
@@ -50,6 +50,39 @@ function loadInitialCustomerSession(): DemoCustomerSession | null {
   }
 }
 
+function isSameStaffSession(
+  a: AuthenticatedStaff | null,
+  b: AuthenticatedStaff | null,
+): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.id === b.id &&
+    a.employeeCode === b.employeeCode &&
+    a.fullName === b.fullName &&
+    a.phone === b.phone &&
+    a.department === b.department &&
+    a.role === b.role &&
+    a.status === b.status &&
+    a.mustChangePassword === b.mustChangePassword
+  );
+}
+
+function isSameCustomerSession(
+  a: DemoCustomerSession | null,
+  b: DemoCustomerSession | null,
+): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.id === b.id &&
+    a.customerCode === b.customerCode &&
+    a.fullName === b.fullName &&
+    a.phone === b.phone &&
+    a.mustChangePassword === b.mustChangePassword
+  );
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [staffUser, setStaffUser] = useState<AuthenticatedStaff | null>(() =>
     loadInitialStaffSession(),
@@ -57,6 +90,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [customerUser, setCustomerUser] = useState<DemoCustomerSession | null>(() =>
     loadInitialCustomerSession(),
   );
+  const staffUserRef = useRef<AuthenticatedStaff | null>(staffUser);
+  const customerUserRef = useRef<DemoCustomerSession | null>(customerUser);
+
+  useEffect(() => {
+    staffUserRef.current = staffUser;
+  }, [staffUser]);
+
+  useEffect(() => {
+    customerUserRef.current = customerUser;
+  }, [customerUser]);
   // AC 4.1.5 AC2.4 & AC 4.1.9 AC4: Giỏ thuê chỉ lưu trong phiên đăng nhập khách, không giữ chỗ; đăng xuất là xóa giỏ
   const [cartItems, setCartItems] = useState<CartLineItem[]>([]);
   const [notificationRevision, setNotificationRevision] = useState(0);
@@ -79,9 +122,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshStaffSession = useCallback((): AuthenticatedStaff | null => {
-    if (!staffUser) return null;
-    const latest = readLatestStaffSession(staffUser.id);
+    const current = staffUserRef.current;
+    if (!current) return null;
+    const latest = readLatestStaffSession(current.id);
     if (!latest) {
+      staffUserRef.current = null;
       setStaffUser(null);
       try {
         window.sessionStorage.removeItem(STAFF_SESSION_STORAGE_KEY);
@@ -90,12 +135,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return null;
     }
-    setStaffUser(latest);
+    setStaffUser((prev) => (isSameStaffSession(prev, latest) ? prev : latest));
     return latest;
-  }, [staffUser]);
+  }, []);
 
   const loginStaff = useCallback(async (phone: string, password: string) => {
     const authenticated = await loginStaffService(phone, password);
+    staffUserRef.current = authenticated;
     setStaffUser(authenticated);
     try {
       window.sessionStorage.setItem(STAFF_SESSION_STORAGE_KEY, authenticated.id);
@@ -106,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logoutStaff = useCallback(() => {
+    staffUserRef.current = null;
     setStaffUser(null);
     try {
       window.sessionStorage.removeItem(STAFF_SESSION_STORAGE_KEY);
@@ -164,9 +211,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [customerUser, notificationRevision]);
 
   const refreshCustomerSession = useCallback((): DemoCustomerSession | null => {
-    if (!customerUser) return null;
-    const latest = readLatestCustomerSession(customerUser.id);
+    const current = customerUserRef.current;
+    if (!current) return null;
+    const latest = readLatestCustomerSession(current.id);
     if (!latest) {
+      customerUserRef.current = null;
       setCustomerUser(null);
       try {
         window.sessionStorage.removeItem(CUSTOMER_SESSION_STORAGE_KEY);
@@ -175,12 +224,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return null;
     }
-    setCustomerUser(latest);
+    setCustomerUser((prev) => (isSameCustomerSession(prev, latest) ? prev : latest));
     return latest;
-  }, [customerUser]);
+  }, []);
 
   const loginCustomerAccount = useCallback(async (phone: string, password: string) => {
     const authenticated = await loginCustomerService(phone, password);
+    customerUserRef.current = authenticated;
     setCustomerUser(authenticated);
     try {
       window.sessionStorage.setItem(CUSTOMER_SESSION_STORAGE_KEY, authenticated.id);
@@ -202,6 +252,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         confirmPassword,
       );
       // AC-1.1.3-04.3 & AC-1.1.3-05.3: Khách vẫn ở trạng thái đăng nhập sau khi đổi mật khẩu
+      customerUserRef.current = updated;
       setCustomerUser(updated);
       try {
         window.sessionStorage.setItem(CUSTOMER_SESSION_STORAGE_KEY, updated.id);
@@ -225,6 +276,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       phone: found.phone,
       mustChangePassword: found.mustChangePassword,
     };
+    customerUserRef.current = session;
     setCustomerUser(session);
     try {
       window.sessionStorage.setItem(CUSTOMER_SESSION_STORAGE_KEY, session.id);
@@ -234,6 +286,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logoutCustomer = useCallback(() => {
+    customerUserRef.current = null;
     setCustomerUser(null);
     setCartItems([]);
     try {
