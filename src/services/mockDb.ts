@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import { APP_COLORS } from '@/theme/themeConfig';
 import type { AuditLogEntry } from '@/types/auditLog';
 import type { DepartmentCode, StaffRoleCode, StaffStatus } from '@/types/auth';
@@ -1026,7 +1027,7 @@ function buildInitialInventories(): CostumeSizeInventory[] {
     {
       id: 'inv-8',
       costumeId: 'costume-4',
-      size: 'Freesize',
+      size: 'M',
       total: 10,
       available: 7,
       held: 0,
@@ -1104,7 +1105,7 @@ function buildInitialInventories(): CostumeSizeInventory[] {
     {
       id: 'inv-14',
       costumeId: 'costume-8',
-      size: 'Free',
+      size: 'Freesize',
       total: 8,
       available: 8,
       held: 0,
@@ -1135,10 +1136,10 @@ function buildInitialInventories(): CostumeSizeInventory[] {
     { id: 'inv-31', costumeId: 'costume-16', size: 'XL', total: 2, available: 2, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
     { id: 'inv-32', costumeId: 'costume-17', size: 'S', total: 3, available: 3, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
     { id: 'inv-33', costumeId: 'costume-17', size: 'M', total: 3, available: 3, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
-    { id: 'inv-34', costumeId: 'costume-18', size: 'Freesize', total: 10, available: 10, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-34', costumeId: 'costume-18', size: 'M', total: 10, available: 10, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
     { id: 'inv-35', costumeId: 'costume-19', size: 'S', total: 5, available: 5, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
     { id: 'inv-36', costumeId: 'costume-19', size: 'M', total: 5, available: 5, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
-    { id: 'inv-37', costumeId: 'costume-20', size: 'Freesize', total: 8, available: 8, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-37', costumeId: 'costume-20', size: 'L', total: 8, available: 8, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
     { id: 'inv-38', costumeId: 'costume-21', size: 'M', total: 3, available: 3, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
     { id: 'inv-39', costumeId: 'costume-21', size: 'L', total: 3, available: 3, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
     { id: 'inv-40', costumeId: 'costume-22', size: 'S', total: 4, available: 4, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
@@ -1148,8 +1149,8 @@ function buildInitialInventories(): CostumeSizeInventory[] {
     { id: 'inv-43', costumeId: 'costume-24', size: 'XS', total: 6, available: 6, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
     { id: 'inv-44', costumeId: 'costume-24', size: 'S', total: 8, available: 8, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
     { id: 'inv-45', costumeId: 'costume-24', size: 'M', total: 6, available: 6, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
-    { id: 'inv-46', costumeId: 'costume-25', size: 'Free', total: 6, available: 6, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
-    { id: 'inv-47', costumeId: 'costume-26', size: 'Free', total: 4, available: 4, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-46', costumeId: 'costume-25', size: 'Freesize', total: 6, available: 6, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-47', costumeId: 'costume-26', size: 'Freesize', total: 4, available: 4, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
   ];
 }
 
@@ -1280,6 +1281,20 @@ function buildSeededOrder(
   };
 }
 
+/**
+ * Sinh mốc ISO luôn nằm trong khung giờ mở cửa tiệm (08:30 – 20:30) theo ngày lệch so với hôm nay.
+ */
+function isoStoreTime(dayOffset: number, hour: number, minute = 0): string {
+  return dayjs()
+    .startOf('day')
+    .add(dayOffset, 'day')
+    .hour(hour)
+    .minute(minute)
+    .second(0)
+    .millisecond(0)
+    .toISOString();
+}
+
 function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
   const thumb = (id: string) => costumes.find((c) => c.id === id)?.images[0]?.url;
   const mockBillSvg = makeMockCostumeSvg(
@@ -1289,12 +1304,12 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
     APP_COLORS.primary,
   );
 
-  // Tính sẵn các tổng để paidAmount khớp đúng trạng thái kiểm thử 6.1 & 4.3
-  const order101Pickup = isoFromNowHours(2);
-  const order101Return = isoFromNowHours(50); // 48h -> 2 ngày
+  // Tất cả mốc nhận/trả dự kiến nằm gọn trong giờ mở cửa 08:30 – 20:30
+  const order101Pickup = isoStoreTime(0, 14, 0);
+  const order101Return = isoStoreTime(2, 14, 0); // 48h -> 2 ngày
   // MTP0001-M x2 (300k*2*2=1.200k, dep 3.000k) + MTP0002-S x1 (450k*1*2=900k, dep 2.800k) => rent 2.100k + dep 5.800k = 7.900k
-  const order102Pickup = isoFromNowHours(4);
-  const order102Return = isoFromNowHours(52); // 2 ngày
+  const order102Pickup = isoStoreTime(1, 10, 0);
+  const order102Return = isoStoreTime(3, 10, 0); // 2 ngày
   // MTP0001-S x1 (300k*2=600k, dep 1.500k) + MTP0002-M x1 (450k*2=900k, dep 2.800k) => rent 1.500k + dep 4.300k = 5.800k; paid scheduleDeposit 750k -> còn 5.050k
 
   return [
@@ -1425,8 +1440,8 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       receiverName: 'Lê Hoàng Yến',
       receiverPhone: '0966345678',
       deliveryAddress: null,
-      expectedPickupAt: isoFromNowHours(-26),
-      expectedReturnAt: isoFromNowHours(2), // 28h -> 2 ngày; rent = (300+350)*2=1.300k + dep 3.700k = 5.000k
+      expectedPickupAt: isoStoreTime(-2, 17, 0),
+      expectedReturnAt: isoStoreTime(0, 17, 0), // 48h -> 2 ngày; rent = (300+350)*2=1.300k + dep 3.700k = 5.000k
       paidAmount: 5000000,
       holdExpiresAt: null,
       billImageUrl: null,
@@ -1482,8 +1497,8 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       receiverName: 'Phạm Gia Bảo',
       receiverPhone: '0955456789',
       deliveryAddress: '210 Xã Đàn, Quận Đống Đa, Hà Nội',
-      expectedPickupAt: isoFromNowHours(-72),
-      expectedReturnAt: isoFromNowHours(-5), // 67h -> 3 ngày; rent=(300+450)*3=2.250k + dep 4.300k = 6.550k
+      expectedPickupAt: isoStoreTime(-3, 9, 30),
+      expectedReturnAt: isoStoreTime(0, 9, 30), // 72h -> 3 ngày; rent=(300+450)*3=2.250k + dep 4.300k = 6.550k
       paidAmount: 6550000,
       holdExpiresAt: null,
       billImageUrl: mockBillSvg,
@@ -1539,8 +1554,8 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       receiverName: 'Vũ Khánh Linh',
       receiverPhone: '0944567890',
       deliveryAddress: null,
-      expectedPickupAt: isoFromNowHours(-96),
-      expectedReturnAt: isoFromNowHours(-14), // 82h -> 4 ngày; 250k*3*4=3.000k + dep 3.600k = 6.600k
+      expectedPickupAt: isoStoreTime(-5, 9, 0),
+      expectedReturnAt: isoStoreTime(-1, 9, 0), // 96h -> 4 ngày; 250k*3*4=3.000k + dep 3.600k = 6.600k
       paidAmount: 6600000,
       holdExpiresAt: null,
       billImageUrl: mockBillSvg,
@@ -1556,7 +1571,7 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
           costumeId: 'costume-4',
           costumeCode: 'MTP0004',
           costumeName: 'Trang phục múa sen cách tân ánh hồng',
-          size: 'Freesize',
+          size: 'M',
           quantity: 3,
           unitPricePerDay: 250000,
           unitDeposit: 1200000,
@@ -1586,8 +1601,8 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       receiverName: 'Trần Minh Quân',
       receiverPhone: '0977234567',
       deliveryAddress: null,
-      expectedPickupAt: isoFromNowHours(24),
-      expectedReturnAt: isoFromNowHours(72),
+      expectedPickupAt: isoStoreTime(1, 9, 0),
+      expectedReturnAt: isoStoreTime(3, 9, 0),
       paidAmount: 0,
       holdExpiresAt: isoFromNowHours(2.5),
       billImageUrl: null,
@@ -1633,8 +1648,8 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       receiverName: 'Nguyễn Thảo Linh',
       receiverPhone: '0988123456',
       deliveryAddress: '45 Lý Thường Kiệt, Quận Hoàn Kiếm, Hà Nội',
-      expectedPickupAt: isoFromNowHours(30),
-      expectedReturnAt: isoFromNowHours(102),
+      expectedPickupAt: isoStoreTime(2, 10, 0),
+      expectedReturnAt: isoStoreTime(5, 10, 0),
       paidAmount: 0, // AC 4.1.7 AC3.2: Chờ xác nhận Đã thu = 0 đến khi Kế toán đối soát Khớp
       holdExpiresAt: null,
       billImageUrl: mockBillSvg,
@@ -1681,8 +1696,8 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       receiverName: 'Nguyễn Thảo Linh',
       receiverPhone: '0988123456',
       deliveryAddress: null,
-      expectedPickupAt: isoFromNowHours(48),
-      expectedReturnAt: isoFromNowHours(96),
+      expectedPickupAt: isoStoreTime(2, 14, 0),
+      expectedReturnAt: isoStoreTime(4, 14, 0),
       paidAmount: 0,
       holdExpiresAt: null,
       billImageUrl: null,
@@ -1729,8 +1744,8 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       receiverName: 'Lê Hoàng Yến',
       receiverPhone: '0966345678',
       deliveryAddress: null,
-      expectedPickupAt: isoFromNowHours(28),
-      expectedReturnAt: isoFromNowHours(76), // 48h -> 2 ngày; 350k*2=700k, cọc giữ lịch 350k, cọc bảo đảm 2.200k
+      expectedPickupAt: isoStoreTime(1, 15, 0),
+      expectedReturnAt: isoStoreTime(3, 15, 0), // 48h -> 2 ngày; 350k*2=700k, cọc giữ lịch 350k, cọc bảo đảm 2.200k
       paidAmount: 0,
       holdExpiresAt: isoFromNowHours(2),
       billImageUrl: null,
@@ -1778,8 +1793,8 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       receiverName: 'Trần Minh Quân',
       receiverPhone: '0977234567',
       deliveryAddress: null,
-      expectedPickupAt: isoFromNowHours(40),
-      expectedReturnAt: isoFromNowHours(88), // 2 ngày; 400k*2=800k, cọc giữ lịch 400k, cọc bảo đảm 2.400k
+      expectedPickupAt: isoStoreTime(2, 16, 0),
+      expectedReturnAt: isoStoreTime(4, 16, 0), // 2 ngày; 400k*2=800k, cọc giữ lịch 400k, cọc bảo đảm 2.400k
       paidAmount: 0,
       holdExpiresAt: null,
       billImageUrl: makeMockCostumeSvg(
@@ -1818,6 +1833,54 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       returnNote: null,
       createdAt: isoFromNowHours(-4),
     }),
+    // Đơn Đã trả của KH0001 (bổ sung theo yêu cầu Lead để khách thấy đầy đủ trạng thái Đã trả ở Đơn của tôi)
+    buildSeededOrder({
+      id: 'order-111',
+      orderCode: 'DT000111',
+      orderType: 'ONLINE',
+      status: 'RETURNED',
+      customerId: 'cus-1',
+      customerCode: 'KH0001',
+      customerName: 'Nguyễn Thảo Linh',
+      customerPhone: '0988123456',
+      pickupMethod: 'AT_STORE',
+      receiverName: 'Nguyễn Thảo Linh',
+      receiverPhone: '0988123456',
+      deliveryAddress: null,
+      expectedPickupAt: isoStoreTime(-5, 10, 0),
+      expectedReturnAt: isoStoreTime(-3, 10, 0), // 48h -> 2 ngày; 280k*2=560k + dep 1.400k = 1.960k
+      paidAmount: 1960000,
+      holdExpiresAt: null,
+      billImageUrl: mockBillSvg,
+      reconciliationStatus: 'MATCHED',
+      reconciliationNote: null,
+      cancelReason: null,
+      cancelledBy: null,
+      cancelledAt: null,
+      createdByStaffCode: null,
+      createdByStaffName: null,
+      items: [
+        {
+          id: 'line-111-1',
+          costumeId: 'costume-9',
+          costumeCode: 'MTP0009',
+          costumeName: 'Áo dài gấm đỏ đô cổ tròn dáng suông',
+          size: 'S',
+          quantity: 1,
+          unitPricePerDay: 280000,
+          unitDeposit: 1400000,
+          thumbnailUrl: thumb('costume-9'),
+        },
+      ],
+      actualHandoverAt: isoStoreTime(-5, 10, 15),
+      handoverByStaffCode: 'NV0007',
+      handoverByStaffName: 'Hoàng Văn Long',
+      actualReturnAt: isoStoreTime(-3, 9, 45),
+      returnByStaffCode: 'NV0007',
+      returnByStaffName: 'Hoàng Văn Long',
+      returnNote: 'Khách trả đúng hạn, trang phục nguyên vẹn.',
+      createdAt: isoFromNowHours(-144),
+    }),
   ];
 }
 
@@ -1828,6 +1891,7 @@ function buildInitialPayments(orders: RentalOrderRecord[]): PaymentRecord[] {
   const o103 = byCode('DT000103');
   const o104 = byCode('DT000104');
   const o105 = byCode('DT000105');
+  const o111 = byCode('DT000111');
 
   const list: PaymentRecord[] = [];
   if (o101) {
@@ -1916,6 +1980,21 @@ function buildInitialPayments(orders: RentalOrderRecord[]): PaymentRecord[] {
       collectedByStaffId: 'staff-12',
       collectedByStaffCode: 'NV0012',
       collectedByStaffName: 'Tạ Quang Minh',
+      isScheduleDeposit: false,
+      reconciliationId: null,
+    });
+  }
+  if (o111) {
+    list.push({
+      id: 'pay-7',
+      orderId: o111.id,
+      orderCode: o111.orderCode,
+      amount: o111.paidAmount,
+      method: 'BANK_TRANSFER',
+      collectedAt: isoFromNowHours(-140),
+      collectedByStaffId: 'staff-11',
+      collectedByStaffCode: 'NV0011',
+      collectedByStaffName: 'Đặng Phương Thảo',
       isScheduleDeposit: false,
       reconciliationId: null,
     });
@@ -2093,8 +2172,8 @@ export const mockDb = {
   nextCustomerSequence: 6,
   nextCostumeSequence: initialCostumes.length + 1,
   nextInventorySequence: initialInventories.length + 1,
-  nextOrderSequence: 111,
-  nextPaymentSequence: 7,
+  nextOrderSequence: 112,
+  nextPaymentSequence: 8,
   nextReconciliationSequence: 5,
   nextCancelRequestSequence: 2,
   nextNotificationSequence: 10,
@@ -2151,7 +2230,7 @@ export function getNotificationsForStaff(
   if (department === 'SALES_CS' && role === 'DEPARTMENT_HEAD') {
     return mockDb.notificationsByRole.SALES_HEAD ?? [];
   }
-  if (department === 'WAREHOUSE_DELIVERY' && role === 'STAFF') {
+  if (department === 'WAREHOUSE_DELIVERY' && (role === 'STAFF' || role === 'DEPARTMENT_HEAD')) {
     return mockDb.notificationsByRole.WAREHOUSE_STAFF ?? [];
   }
   return [];

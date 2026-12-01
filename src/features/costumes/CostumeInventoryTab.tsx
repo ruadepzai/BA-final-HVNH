@@ -15,9 +15,10 @@ import { PictureOutlined } from '@ant-design/icons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DataTable, SearchInput } from '@/components';
 import {
-  ALL_COSTUME_CATEGORIES,
+  ALL_ADMIN_COSTUME_CATEGORIES,
+  ALL_FILTER_SIZES,
   COSTUME_CATEGORY_LABELS,
-  SUGGESTED_COSTUME_SIZES,
+  isSizeAllowedForCategory,
 } from '@/constants/costumes';
 import { MESSAGES } from '@/constants/messages';
 import { useAuth } from '@/contexts/useAuth';
@@ -29,7 +30,6 @@ import { ServiceError } from '@/services/delay';
 import type {
   CostumeCategory,
   InventoryRowView,
-  InventoryStatusFilter,
   InventorySummaryTotals,
 } from '@/types/costume';
 import { validateSearchKeyword } from '@/utils/validation';
@@ -38,7 +38,6 @@ interface AppliedFilter {
   keyword: string;
   category: CostumeCategory | 'ALL';
   size: string | 'ALL';
-  inventoryStatus: InventoryStatusFilter;
 }
 
 export interface CostumeInventoryTabProps {
@@ -61,13 +60,11 @@ export function CostumeInventoryTab({
   const [keywordError, setKeywordError] = useState<string | null>(null);
   const [categoryInput, setCategoryInput] = useState<CostumeCategory | 'ALL'>('ALL');
   const [sizeInput, setSizeInput] = useState<string | 'ALL'>('ALL');
-  const [statusInput, setStatusInput] = useState<InventoryStatusFilter>('ALL');
 
   const [appliedFilter, setAppliedFilter] = useState<AppliedFilter>({
     keyword: '',
     category: 'ALL',
     size: 'ALL',
-    inventoryStatus: 'ALL',
   });
 
   const [rows, setRows] = useState<InventoryRowView[]>([]);
@@ -79,7 +76,7 @@ export function CostumeInventoryTab({
     renting: 0,
     processing: 0,
   });
-  const [availableSizes, setAvailableSizes] = useState<string[]>(SUGGESTED_COSTUME_SIZES);
+  const [availableSizes, setAvailableSizes] = useState<string[]>(ALL_FILTER_SIZES);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
@@ -98,7 +95,6 @@ export function CostumeInventoryTab({
             keyword: filter.keyword,
             category: filter.category,
             size: filter.size,
-            inventoryStatus: filter.inventoryStatus,
             page: targetPage,
             pageSize: DEFAULT_COSTUME_PAGE_SIZE,
           },
@@ -110,7 +106,7 @@ export function CostumeInventoryTab({
         setTotalPages(res.totalPages);
         setTotalItems(res.total);
         setAvailableSizes(
-          Array.from(new Set([...SUGGESTED_COSTUME_SIZES, ...res.availableSizesInSystem])),
+          Array.from(new Set([...ALL_FILTER_SIZES, ...res.availableSizesInSystem])),
         );
       } catch (err) {
         if (err instanceof ServiceError && err.code === 'LOCKED') {
@@ -141,7 +137,6 @@ export function CostumeInventoryTab({
       keyword: keywordInput,
       category: categoryInput,
       size: sizeInput,
-      inventoryStatus: statusInput,
     });
   };
 
@@ -154,10 +149,28 @@ export function CostumeInventoryTab({
     }
   };
 
+  const hasActiveFilters =
+    appliedFilter.keyword !== '' ||
+    appliedFilter.category !== 'ALL' ||
+    appliedFilter.size !== 'ALL';
+
+  const handleClearFilters = () => {
+    setKeywordInput('');
+    setKeywordError(null);
+    setCategoryInput('ALL');
+    setSizeInput('ALL');
+    setPage(1);
+    setAppliedFilter({
+      keyword: '',
+      category: 'ALL',
+      size: 'ALL',
+    });
+  };
+
   const categoryOptions = useMemo(
     () => [
       { value: 'ALL' as const, label: MESSAGES.costumes.allCategories },
-      ...ALL_COSTUME_CATEGORIES.map((cat) => ({
+      ...ALL_ADMIN_COSTUME_CATEGORIES.map((cat) => ({
         value: cat,
         label: COSTUME_CATEGORY_LABELS[cat],
       })),
@@ -168,28 +181,13 @@ export function CostumeInventoryTab({
   const sizeOptions = useMemo(
     () => [
       { value: 'ALL', label: MESSAGES.costumes.allSizes },
-      ...availableSizes.map((s) => ({ value: s, label: s })),
+      ...availableSizes.map((s) => ({
+        value: s,
+        label: s,
+        disabled: !isSizeAllowedForCategory(categoryInput, s),
+      })),
     ],
-    [availableSizes],
-  );
-
-  const statusOptions = useMemo(
-    () => [
-      { value: 'ALL' as const, label: MESSAGES.costumes.allInventoryStatus },
-      {
-        value: 'HAS_AVAILABLE' as const,
-        label: MESSAGES.costumes.statusFilterOptions.HAS_AVAILABLE,
-      },
-      {
-        value: 'OUT_OF_AVAILABLE' as const,
-        label: MESSAGES.costumes.statusFilterOptions.OUT_OF_AVAILABLE,
-      },
-      {
-        value: 'HAS_PROCESSING' as const,
-        label: MESSAGES.costumes.statusFilterOptions.HAS_PROCESSING,
-      },
-    ],
-    [],
+    [availableSizes, categoryInput],
   );
 
   const columns: ColumnsType<InventoryRowView> = [
@@ -386,7 +384,12 @@ export function CostumeInventoryTab({
           <Select
             value={categoryInput}
             options={categoryOptions}
-            onChange={(val) => setCategoryInput(val)}
+            onChange={(val) => {
+              setCategoryInput(val);
+              if (sizeInput !== 'ALL' && !isSizeAllowedForCategory(val, sizeInput)) {
+                setSizeInput('ALL');
+              }
+            }}
             style={{ width: 185 }}
           />
 
@@ -397,16 +400,15 @@ export function CostumeInventoryTab({
             style={{ width: 145 }}
           />
 
-          <Select
-            value={statusInput}
-            options={statusOptions}
-            onChange={(val) => setStatusInput(val)}
-            style={{ width: 175 }}
-          />
-
           <Button type="primary" onClick={handleSearchSubmit}>
             {MESSAGES.common.search}
           </Button>
+
+          {hasActiveFilters && (
+            <Button type="default" onClick={handleClearFilters}>
+              {MESSAGES.costumes.clearFilters}
+            </Button>
+          )}
         </Flex>
       </Card>
 

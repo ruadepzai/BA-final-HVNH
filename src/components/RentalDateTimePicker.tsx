@@ -144,8 +144,9 @@ export function RentalDateTimePicker({
   };
 
   const isYearDisabled = (year: number): boolean => {
+    const maxYear = Math.min(lastValidDay.year(), now.year() + 1);
     if (year < firstValidDay.year()) return true;
-    if (lastValidDay && year > lastValidDay.year()) return true;
+    if (year > maxYear) return true;
     return false;
   };
 

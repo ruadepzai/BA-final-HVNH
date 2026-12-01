@@ -162,14 +162,9 @@ export default function CustomerListPage() {
       />
 
       <Flex align="center" justify="space-between" wrap gap={token.paddingSM}>
-        <div>
-          <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
-            {MESSAGES.customersAdmin.listTitle}
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            Tra cứu hồ sơ khách hàng theo số điện thoại hoặc mã khách. Bấm một dòng để xem chi tiết.
-          </Typography.Text>
-        </div>
+        <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
+          {MESSAGES.customersAdmin.listTitle}
+        </Typography.Title>
 
         {ENABLE_DEMO_CONTROLS && (
           <Space size={6}>

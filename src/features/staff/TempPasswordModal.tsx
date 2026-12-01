@@ -151,9 +151,11 @@ export function TempPasswordModal({
                 </Button>
               </Space>
             </Descriptions.Item>
-            <Descriptions.Item label={MESSAGES.staff.tempPassword.expiresAtLabel}>
-              {formatDateTime(result.expiresAt)}
-            </Descriptions.Item>
+            {result.expiresAt && (
+              <Descriptions.Item label={MESSAGES.staff.tempPassword.expiresAtLabel}>
+                {formatDateTime(result.expiresAt)}
+              </Descriptions.Item>
+            )}
           </Descriptions>
 
           <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>

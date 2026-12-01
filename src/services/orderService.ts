@@ -56,9 +56,12 @@ function assertStaffWithPermission(
   return caller;
 }
 
+export type OrderDateFilterField = 'PICKUP' | 'RETURN';
+
 export interface InternalOrderListFilter {
   keyword?: string;
   status?: OrderStatus | 'ALL';
+  dateField?: OrderDateFilterField;
   fromDate?: string;
   toDate?: string;
   pickupDateOnly?: string;
@@ -157,8 +160,8 @@ export async function getInternalOrderList(
           if (parsedTo && d.isAfter(parsedTo, 'day')) return false;
           return true;
         };
-        // AC 4.3.4 AC2.4 & AC3.3: Khớp khi ngày nhận HOẶC ngày trả nằm trong khoảng
-        if (!inRange(pickupDay) && !inRange(returnDay)) return false;
+        const targetDate = filter.dateField === 'RETURN' ? returnDay : pickupDay;
+        if (!inRange(targetDate)) return false;
       }
 
       return true;

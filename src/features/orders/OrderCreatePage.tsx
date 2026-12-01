@@ -113,7 +113,7 @@ export default function OrderCreatePage() {
       const totalAvail = sizes.reduce((sum, s) => sum + s.available, 0);
       return {
         value: model.id,
-        label: `${model.code} – ${model.name} (${totalAvail > 0 ? `Còn ${totalAvail}` : 'Hết'})`,
+        label: `${model.code} – ${model.name}${totalAvail <= 0 ? ' (Hết)' : ''}`,
         disabled: totalAvail <= 0,
       };
     });
@@ -318,6 +318,12 @@ export default function OrderCreatePage() {
 
     if (Object.keys(errs).length > 0) {
       setStep2Errors(errs);
+      return;
+    }
+
+    // Cách A: Nếu đơn Đặt trước nhưng không tính được cọc giữ lịch hợp lệ để sinh mã QR -> không tạo đơn, báo lỗi đỏ
+    if (orderMode === 'COUNTER_PREORDER' && (!Number.isFinite(pricing.scheduleDeposit) || pricing.scheduleDeposit <= 0)) {
+      setBannerError(MESSAGES.orders.qr.invalidDepositError);
       return;
     }
 
@@ -905,8 +911,11 @@ export default function OrderCreatePage() {
               {orderMode === 'COUNTER_PREORDER' ? (
                 <QrDepositBox
                   orderCode="DTxxxxxx (sinh sau khi tạo)"
-                  scheduleDeposit={pricing.scheduleDeposit}
+                  scheduleDeposit={
+                    expectedPickupAt && expectedReturnAt ? pricing.scheduleDeposit : 0
+                  }
                   subtitle={MESSAGES.orders.create.preorderHoldDesc}
+                  pendingPlaceholder={MESSAGES.orders.create.qrPendingPlaceholder}
                 />
               ) : (
                 <Card size="small" title={MESSAGES.orders.create.directPayBoxTitle}>

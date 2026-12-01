@@ -260,14 +260,9 @@ export default function ReconciliationPage() {
       />
 
       <Flex align="center" justify="space-between" wrap gap={token.paddingSM}>
-        <div>
-          <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
-            {MESSAGES.reconciliation.pageTitle}
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            {MESSAGES.reconciliation.pageSubtitle}
-          </Typography.Text>
-        </div>
+        <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
+          {MESSAGES.reconciliation.pageTitle}
+        </Typography.Title>
 
         {ENABLE_DEMO_CONTROLS && (
           <Space size={6}>

@@ -28,6 +28,7 @@ export type StaffStatus = 'ACTIVE' | 'LOCKED';
 export type PermissionKey =
   | 'VIEW_ORDERS'
   | 'CREATE_COUNTER_ORDER'
+  | 'PRINT_RENTAL_SLIP'
   | 'PROPOSE_CANCEL_ORDER'
   | 'APPROVE_CANCEL_ORDER'
   | 'VIEW_COSTUMES'

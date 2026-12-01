@@ -248,6 +248,7 @@ export const MESSAGES = {
     breadcrumbAdd: 'Thêm mẫu trang phục',
     breadcrumbEdit: 'Sửa mẫu',
     breadcrumbInventorySetup: 'Thiết lập số lượng',
+    breadcrumbInventoryEdit: 'Sửa số lượng',
     breadcrumbInventory: 'Số lượng trang phục',
     searchPlaceholder: 'Tìm theo mã mẫu, tên mẫu...',
     allCategories: 'Tất cả loại',
@@ -281,6 +282,7 @@ export const MESSAGES = {
     actions: {
       viewDetail: 'Xem chi tiết',
       setupInventory: 'Thiết lập số lượng',
+      editInventory: 'Sửa số lượng',
       edit: 'Sửa',
     },
     outOfAvailableBadge: 'Hết Sẵn sàng',
@@ -303,7 +305,7 @@ export const MESSAGES = {
       descriptionLabel: 'Mô tả',
       descriptionPlaceholder: 'Mô tả ngắn về mẫu trang phục',
       imagesLabel: 'Ảnh mẫu (1-5 ảnh)',
-      uploadButton: '+ Chọn ảnh',
+      uploadButton: 'Chọn ảnh',
       uploadHint: 'JPG, PNG; tối đa 5 MB/ảnh.',
       createSubmit: 'Thêm mẫu',
       editSubmit: 'Lưu thay đổi',
@@ -336,23 +338,30 @@ export const MESSAGES = {
     },
     inventorySetup: {
       title: (code: string) => `Thiết lập số lượng - ${code}`,
+      editTitle: (code: string) => `Sửa số lượng - ${code}`,
       subtitle: 'Khai báo danh sách size và điều chỉnh tổng số lượng cho từng cặp mẫu + size.',
-      addSizeButton: '+ Thêm size',
+      addSizeButton: 'Thêm size',
       saveButton: 'Lưu thiết lập',
+      saveEditButton: 'Lưu thay đổi',
       sizeColumn: 'Size',
-      sizePlaceholder: 'Chọn hoặc nhập size (VD: S, M, L...)',
+      sizePlaceholder: 'Chọn size phù hợp loại sản phẩm',
       totalColumn: 'Tổng số lượng',
-      committedColumn: 'Đang giữ / Đang thuê (Tối thiểu)',
+      committedColumn: 'Đang vướng đơn',
       processingHintColumn: 'Đang xử lý',
       actionColumn: 'Thao tác',
-      emptyRows: 'Chưa khai báo size nào. Nhấn "+ Thêm size" để bắt đầu.',
+      emptyRows: 'Chưa khai báo size nào. Nhấn "Thêm size" để bắt đầu.',
       decreaseReasonLabel: 'Lý do giảm số lượng',
       decreaseReasonPlaceholder:
         'Nhập lý do giảm tổng số lượng (VD: Trang phục hỏng không sửa được, ngừng cho thuê mẫu...)',
       successTitle: 'Cập nhật số lượng trang phục thành công!',
       successDesc: 'Số lượng theo size và số lượng Sẵn sàng đã được đồng bộ.',
       sizeRequired: 'Vui lòng chọn size.',
+      sizeInvalidForCategory: (isAccessory: boolean) =>
+        isAccessory
+          ? 'Phụ kiện chỉ dùng size số (35–42) hoặc Freesize.'
+          : 'Trang phục chỉ dùng size XS, S, M, L, XL, XXL (không dùng Freesize hoặc size số).',
       sizeDuplicated: 'Size này đã tồn tại trong mẫu.',
+      cannotDeleteBusySize: 'Không thể xóa size đang vướng đơn hoặc đang xử lý.',
       quantityInvalid: 'Số lượng phải là số nguyên từ 0.',
       quantityBelowCommitted: (minCommitted: number) =>
         `Tổng số lượng không được nhỏ hơn số lượng đang giữ chỗ, đã để riêng và đang cho thuê (tối thiểu ${minCommitted} bộ).`,
@@ -486,7 +495,7 @@ export const MESSAGES = {
     uploadBillNextSprintNotice:
       'Chức năng Tải bill chuyển khoản thuộc Module 4.2.4 (triển khai ở lượt tiếp theo).',
     uploadedBillNotice:
-      'Đã tải bill. Đồng hồ đã dừng. Cửa hàng đang kiểm tra chuyển khoản.',
+      'Đã tải bill. Đồng hồ đã dừng. Cửa hàng đang xác nhận đơn.',
     uploadedBillLabel: 'Ảnh bill chuyển khoản đã tải',
     cancelOrderButton: 'Hủy đơn',
     cancelModalTitle: 'Hủy đơn thuê?',
@@ -534,9 +543,9 @@ export const MESSAGES = {
     validation: {
       pickupBeforeNow:
         'Thời điểm nhận không được trước thời điểm hiện tại, vui lòng chọn lại.',
-      // TODO(open-question): Giới hạn đặt trước tối đa 90 ngày chưa có trong AC-4.1.5/4.3.1 (docs/OPEN_QUESTIONS.md mục 33).
+      // Lead chốt: giới hạn đặt trước tối đa 1 tháng (30 ngày)
       pickupExceedMaxAdvanceDays:
-        'Thời điểm nhận không được đặt trước quá 90 ngày, vui lòng chọn lại.',
+        'Thời điểm nhận không được đặt trước quá 1 tháng (30 ngày), vui lòng chọn lại.',
       pickupOutsideHours:
         'Thời điểm nhận phải trong giờ mở cửa (8h30 đến 20h30).',
       returnOutsideHours:
@@ -547,8 +556,7 @@ export const MESSAGES = {
         'Thời gian thuê không được quá 7 ngày, vui lòng chọn lại thời điểm trả.',
       pickupMethodRequired: 'Vui lòng chọn phương thức nhận.',
       receiverNameInvalid: 'Họ tên người nhận phải từ 2 đến 100 ký tự.',
-      receiverPhoneInvalid:
-        'Số điện thoại người nhận không hợp lệ, vui lòng nhập 10 chữ số bắt đầu bằng 0.',
+      receiverPhoneInvalid: 'Số điện thoại không hợp lệ.',
       deliveryAddressRequired: 'Vui lòng nhập địa chỉ giao hàng.',
       deliveryAddressMax: 'Địa chỉ giao hàng tối đa 255 ký tự.',
       atLeastOneItem: 'Vui lòng thêm ít nhất 1 dòng trang phục.',
@@ -563,7 +571,7 @@ export const MESSAGES = {
       existingCustomerTab: 'Khách có sẵn',
       newCustomerTab: 'Khách mới',
       findCustomerButton: 'Tìm khách',
-      customerNotFound: 'Không tìm thấy Khách hàng.',
+      customerNotFound: 'Số điện thoại không tồn tại.',
       switchToNewCustomer: 'Chuyển sang nhập Khách mới',
       selectedBadge: 'Đã chọn',
       duplicateCustomerPhone: (code: string, name: string) =>
@@ -571,10 +579,11 @@ export const MESSAGES = {
       useExistingCustomerButton: 'Chọn khách hàng này',
       continueButton: 'Tiếp tục →',
       backStepButton: '← Quay lại',
-      addLineButton: '+ Thêm dòng trang phục',
+      addLineButton: 'Thêm dòng trang phục',
       createOrderButton: 'Tạo đơn',
       preorderHoldTitle: 'Đặt trước',
       preorderHoldDesc: 'Giữ chỗ 3 giờ sau khi tạo đơn',
+      qrPendingPlaceholder: 'Mã QR cọc giữ lịch sẽ hiển thị sau khi tạo đơn.',
       directPayBoxTitle: 'Thanh toán tại quầy',
       directPayBoxAmount: (totalFormatted: string) =>
         `Cần thu tại quầy: ${totalFormatted} đ (tiền thuê và cọc bảo đảm).`,
@@ -839,7 +848,7 @@ export const MESSAGES = {
   customersAdmin: {
     breadcrumbRoot: 'KHÁCH HÀNG',
     listTitle: 'Hồ sơ khách hàng',
-    searchPlaceholder: 'Tìm theo số điện thoại hoặc mã khách',
+    searchPlaceholder: 'Tìm theo mã khách, họ tên hoặc SĐT',
     keywordMaxError: 'Từ khóa tối đa 255 ký tự.',
     emptyMessage: 'Không tìm thấy hồ sơ khách phù hợp.',
     detailTitle: 'Chi tiết hồ sơ khách hàng',

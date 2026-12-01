@@ -214,13 +214,12 @@ export default function CustomerOrderDetailPage() {
         />
       )}
 
-      {/* Thông báo đã tải bill (chỉ ở Chờ xác nhận – AC 4.2.1 AC6.3 & AC 4.2.4 AC5.3) */}
+      {/* Thông báo đã tải bill (chỉ ở Chờ xác nhận – theo chốt Lead) */}
       {isPendingConfirmation && (
         <Alert
           type="info"
           showIcon
-          title={MESSAGES.deposit.uploadedBillShortLabel}
-          description={MESSAGES.customerPortal.uploadedBillNotice}
+          title={MESSAGES.customerPortal.uploadedBillNotice}
         />
       )}
 

@@ -1,11 +1,13 @@
 import {
-  ALL_COSTUME_CATEGORIES,
+  ALL_ADMIN_COSTUME_CATEGORIES,
   COSTUME_CATEGORY_LABELS,
   MAX_COSTUME_DESCRIPTION_LENGTH,
   MAX_COSTUME_IMAGES,
   MAX_COSTUME_NAME_LENGTH,
   MAX_DECREASE_REASON_LENGTH,
   MIN_COSTUME_IMAGES,
+  isAccessoryCategory,
+  isSizeAllowedForCategory,
 } from '@/constants/costumes';
 import { MESSAGES } from '@/constants/messages';
 import { hasPermission } from '@/constants/permissions';
@@ -324,7 +326,7 @@ function validateCostumePayload(
     }
   }
 
-  if (!payload.category || !ALL_COSTUME_CATEGORIES.includes(payload.category)) {
+  if (!payload.category || !ALL_ADMIN_COSTUME_CATEGORIES.includes(payload.category)) {
     fieldErrors.category = MESSAGES.costumes.form.categoryRequired;
   }
 
@@ -501,9 +503,21 @@ export async function saveCostumeInventorySetup(
 
   const existingRows = mockDb.inventories.filter((inv) => inv.costumeId === costumeId);
   const existingById = new Map(existingRows.map((r) => [r.id, r]));
+  const isEditingExistingSetup = existingRows.length > 0;
+  const canEditOrDeleteExisting = hasPermission(
+    caller.department,
+    caller.role,
+    'EDIT_COSTUME_INFO',
+  );
+
+  // Lead chốt: Thiết lập số lượng mới cho phép NV Kho & Trưởng BP Kho; Sửa/Xóa số lượng đã có chỉ Trưởng BP Kho
+  if (isEditingExistingSetup && !canEditOrDeleteExisting) {
+    throw new ServiceError('FORBIDDEN', MESSAGES.auth.forbiddenMessage);
+  }
 
   const fieldErrors: Record<string, string> = {};
   const seenSizes = new Set<string>();
+  const keptExistingIds = new Set<string>();
   let hasAnyDecrease = false;
   const changeLogs: string[] = [];
 
@@ -514,6 +528,10 @@ export async function saveCostumeInventorySetup(
 
     if (!normalizedSize) {
       fieldErrors[`row_${i}_size`] = MESSAGES.costumes.inventorySetup.sizeRequired;
+    } else if (!isSizeAllowedForCategory(costume.category, normalizedSize)) {
+      fieldErrors[`row_${i}_size`] = MESSAGES.costumes.inventorySetup.sizeInvalidForCategory(
+        isAccessoryCategory(costume.category),
+      );
     } else if (seenSizes.has(sizeKey)) {
       fieldErrors[`row_${i}_size`] = MESSAGES.costumes.inventorySetup.sizeDuplicated;
     } else {
@@ -527,6 +545,7 @@ export async function saveCostumeInventorySetup(
 
     const existing = row.id ? existingById.get(row.id) : undefined;
     if (existing) {
+      keptExistingIds.add(existing.id);
       const minCommitted = existing.held + existing.reserved + existing.renting;
       if (row.total < minCommitted) {
         fieldErrors[`row_${i}_total`] =
@@ -535,6 +554,18 @@ export async function saveCostumeInventorySetup(
       if (row.total < existing.total) {
         hasAnyDecrease = true;
       }
+    }
+  }
+
+  // Kiểm tra các size đã lưu bị Trưởng BP Kho xóa khỏi danh sách
+  const removedExistingRows = existingRows.filter((r) => !keptExistingIds.has(r.id));
+  for (const removed of removedExistingRows) {
+    const busyCount = removed.held + removed.reserved + removed.renting + removed.processing;
+    if (busyCount > 0) {
+      throw new ServiceError(
+        'VALIDATION',
+        `${MESSAGES.costumes.inventorySetup.cannotDeleteBusySize} (Size ${removed.size})`,
+      );
     }
   }
 
@@ -552,6 +583,19 @@ export async function saveCostumeInventorySetup(
   }
 
   const nowIso = new Date().toISOString();
+
+  // Xóa các size đã bị loại bỏ (không vướng đơn & không đang xử lý)
+  if (removedExistingRows.length > 0) {
+    const removedIds = new Set(removedExistingRows.map((r) => r.id));
+    for (let idx = mockDb.inventories.length - 1; idx >= 0; idx -= 1) {
+      if (removedIds.has(mockDb.inventories[idx].id)) {
+        mockDb.inventories.splice(idx, 1);
+      }
+    }
+    for (const rem of removedExistingRows) {
+      changeLogs.push(`Xóa Size ${rem.size} (trước đó: ${rem.total})`);
+    }
+  }
 
   for (const row of rows) {
     const cleanSize = row.size.trim();

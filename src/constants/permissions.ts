@@ -32,6 +32,7 @@ const MATRIX_BASE_PERMISSIONS: Record<MatrixRoleColumn, PermissionKey[]> = {
     // Chủ cửa hàng xem mọi màn hình; nút thao tác theo tick X ở cột Chủ cửa hàng
     'VIEW_ORDERS',
     'CREATE_COUNTER_ORDER',
+    'PRINT_RENTAL_SLIP',
     'PROPOSE_CANCEL_ORDER',
     'APPROVE_CANCEL_ORDER',
     'VIEW_COSTUMES',
@@ -60,6 +61,7 @@ const MATRIX_BASE_PERMISSIONS: Record<MatrixRoleColumn, PermissionKey[]> = {
   SALES_STAFF: [
     'VIEW_ORDERS',
     'CREATE_COUNTER_ORDER',
+    'PRINT_RENTAL_SLIP',
     'PROPOSE_CANCEL_ORDER',
     'VIEW_COSTUMES',
     'VIEW_CUSTOMERS',
@@ -81,9 +83,10 @@ const MATRIX_BASE_PERMISSIONS: Record<MatrixRoleColumn, PermissionKey[]> = {
     'VIEW_INTERNAL_NOTIFICATIONS',
   ],
   ACCOUNTANT: [
-    // Chỉ lấy đúng các chức năng được tick X ở cột Kế toán (docs/04)
+    // Lead chốt #10: Kế toán = Trưởng bộ phận Tài chính & Kế toán (không cấp lại MK khách)
     'VIEW_ORDERS',
     'VIEW_COSTUMES',
+    'VIEW_PROCESSING_COSTUMES',
     'VIEW_CUSTOMERS',
     'RECORD_PAYMENT',
     'VIEW_RECONCILIATION',
@@ -102,14 +105,17 @@ const MATRIX_BASE_PERMISSIONS: Record<MatrixRoleColumn, PermissionKey[]> = {
 };
 
 /**
- * Quyền kế thừa của Trưởng bộ phận cùng bộ phận (chỉ áp dụng tại các chức năng ghi rõ ở cột O trong docs/04).
- * Trưởng bộ phận Chăm sóc trang phục: GĐ1 chưa có chức năng nhân viên cùng bộ phận.
+ * Quyền kế thừa của Trưởng bộ phận cùng bộ phận (cập nhật theo chốt Lead #10, #24 & yêu cầu Kho).
  */
 const DEPARTMENT_HEAD_INHERITED_PERMISSIONS: Partial<Record<DepartmentCode, PermissionKey[]>> = {
-  SALES_CS: ['CREATE_COUNTER_ORDER', 'EDIT_CUSTOMER_PROFILE'],
+  SALES_CS: [
+    'CREATE_COUNTER_ORDER',
+    'PRINT_RENTAL_SLIP',
+    'EDIT_CUSTOMER_PROFILE',
+    'RECORD_PAYMENT',
+  ],
   WAREHOUSE_DELIVERY: [
     'MANAGE_COSTUMES',
-    // TODO(open-question): Theo AC 3.1.2 AC1 & AC 3.1.8 AC1 chỉ Trưởng BP Kho được sửa mẫu (docs/OPEN_QUESTIONS.md mục 13).
     'EDIT_COSTUME_INFO',
     'UPDATE_PROCESSING_COSTUMES',
     'CONFIRM_HANDOVER',
@@ -130,10 +136,15 @@ export function getPermissionsForStaff(
     for (const perm of inherited) {
       permissions.add(perm);
     }
-    // Chỉ Trưởng bộ phận Kinh doanh có quyền cấp MK tạm khách (1.1.8 cột O) và đề xuất hủy đơn (4.4.2 cột O)
+    // Chỉ Chủ cửa hàng và Trưởng bộ phận Kinh doanh được cấp lại MK khách & đề xuất/duyệt hủy đơn
     if (department !== 'SALES_CS') {
       permissions.delete('ISSUE_CUSTOMER_TEMP_PASSWORD');
       permissions.delete('PROPOSE_CANCEL_ORDER');
+      permissions.delete('APPROVE_CANCEL_ORDER');
+    }
+    // Lead chốt: Trưởng bộ phận Kho không có Hồ sơ khách hàng
+    if (department === 'WAREHOUSE_DELIVERY') {
+      permissions.delete('VIEW_CUSTOMERS');
     }
   }
 

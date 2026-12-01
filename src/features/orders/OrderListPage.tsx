@@ -27,6 +27,7 @@ import { ServiceError } from '@/services/delay';
 import {
   INTERNAL_ORDER_PAGE_SIZE,
   getInternalOrderList,
+  type OrderDateFilterField,
 } from '@/services/orderService';
 import { CancelRequestTab } from './CancelRequestTab';
 import type { OrderStatus } from '@/types/common';
@@ -42,6 +43,7 @@ import { MAX_SEARCH_KEYWORD_LENGTH } from '@/utils/validation';
 interface AppliedOrderFilter {
   keyword: string;
   status: OrderStatus | 'ALL';
+  dateField: OrderDateFilterField;
   fromDate: string;
   toDate: string;
   pickupDateOnly?: string;
@@ -115,12 +117,16 @@ export default function OrderListPage() {
     const returnOnly = resolveShortcutDate(returnParam);
     const hasNotificationPreset = Boolean(statusParam || pickupOnly || returnOnly);
 
+    const presetDateField: OrderDateFilterField = returnOnly ? 'RETURN' : 'PICKUP';
+    const presetDateStr = returnOnly ?? pickupOnly ?? '';
+
     return {
       keyword: '',
       status: resolvedStatus,
-      // AC 4.3.4 AC2.4: Mở mặc định Từ ngày = hôm nay, Đến ngày = trống (trừ khi đi từ thông báo lọc sẵn)
-      fromDate: hasNotificationPreset ? '' : todayStr,
-      toDate: '',
+      dateField: presetDateField,
+      // Mặc định Ngày nhận từ hôm nay trở đi; nếu đi từ thông báo TB-N3 thì điền sẵn ngày tương ứng
+      fromDate: hasNotificationPreset ? presetDateStr : todayStr,
+      toDate: hasNotificationPreset ? presetDateStr : '',
       pickupDateOnly: pickupOnly,
       returnDateOnly: returnOnly,
     };
@@ -129,6 +135,9 @@ export default function OrderListPage() {
   const [keywordInput, setKeywordInput] = useState(initialFilter.keyword);
   const [keywordError, setKeywordError] = useState<string | null>(null);
   const [statusInput, setStatusInput] = useState<OrderStatus | 'ALL'>(initialFilter.status);
+  const [dateFieldInput, setDateFieldInput] = useState<OrderDateFilterField>(
+    initialFilter.dateField,
+  );
   const [fromDateInput, setFromDateInput] = useState(initialFilter.fromDate);
   const [toDateInput, setToDateInput] = useState(initialFilter.toDate);
   const [fromDateError, setFromDateError] = useState<string | null>(null);
@@ -139,6 +148,7 @@ export default function OrderListPage() {
   useEffect(() => {
     setKeywordInput(initialFilter.keyword);
     setStatusInput(initialFilter.status);
+    setDateFieldInput(initialFilter.dateField);
     setFromDateInput(initialFilter.fromDate);
     setToDateInput(initialFilter.toDate);
     setAppliedFilter(initialFilter);
@@ -164,6 +174,7 @@ export default function OrderListPage() {
           {
             keyword: filter.keyword,
             status: filter.status,
+            dateField: filter.dateField,
             fromDate: filter.fromDate,
             toDate: filter.toDate,
             pickupDateOnly: filter.pickupDateOnly,
@@ -233,6 +244,7 @@ export default function OrderListPage() {
     setAppliedFilter({
       keyword: keywordInput,
       status: statusInput,
+      dateField: dateFieldInput,
       fromDate: trimmedFrom,
       toDate: trimmedTo,
     });
@@ -329,7 +341,7 @@ export default function OrderListPage() {
           to={`/admin/orders/${record.id}`}
           style={{ color: token.colorPrimary, fontWeight: 500 }}
         >
-          Xem chi tiết →
+          Xem chi tiết
         </Link>
       ),
     },
@@ -359,7 +371,7 @@ export default function OrderListPage() {
             />
           </div>
 
-          <div style={{ width: 185 }}>
+          <div style={{ width: 175 }}>
             <Typography.Text
               type="secondary"
               style={{ display: 'block', fontSize: token.fontSizeSM, marginBottom: 4 }}
@@ -370,6 +382,24 @@ export default function OrderListPage() {
               value={statusInput}
               options={statusOptions}
               onChange={(val) => setStatusInput(val)}
+              style={{ width: '100%' }}
+            />
+          </div>
+
+          <div style={{ width: 135 }}>
+            <Typography.Text
+              type="secondary"
+              style={{ display: 'block', fontSize: token.fontSizeSM, marginBottom: 4 }}
+            >
+              Ngày
+            </Typography.Text>
+            <Select<OrderDateFilterField>
+              value={dateFieldInput}
+              options={[
+                { value: 'PICKUP', label: 'Ngày nhận' },
+                { value: 'RETURN', label: 'Ngày trả' },
+              ]}
+              onChange={(val) => setDateFieldInput(val)}
               style={{ width: '100%' }}
             />
           </div>
@@ -426,14 +456,9 @@ export default function OrderListPage() {
   return (
     <Flex vertical gap={token.padding}>
       <Flex align="center" justify="space-between" wrap gap={token.paddingSM}>
-        <div>
-          <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
-            {MESSAGES.orders.listTitle}
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            Danh sách đơn thuê sắp theo thời điểm nhận sớm trước (mặc định từ hôm nay trở đi).
-          </Typography.Text>
-        </div>
+        <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
+          {MESSAGES.orders.listTitle}
+        </Typography.Title>
 
         <Space>
           {ENABLE_DEMO_CONTROLS && activeTab === 'orders' && (

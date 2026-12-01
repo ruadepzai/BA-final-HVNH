@@ -40,7 +40,9 @@ export function PaginationBar({
         <Button
           type="default"
           disabled={disabled || safePage <= 1}
-          onClick={() => onPageChange(safePage - 1)}
+          onClick={() => {
+            if (safePage > 1) onPageChange(safePage - 1);
+          }}
         >
           {MESSAGES.common.previous}
         </Button>
@@ -58,7 +60,9 @@ export function PaginationBar({
         <Button
           type="default"
           disabled={disabled || safePage >= safeTotalPages}
-          onClick={() => onPageChange(safePage + 1)}
+          onClick={() => {
+            if (safePage < safeTotalPages) onPageChange(safePage + 1);
+          }}
         >
           {MESSAGES.common.next}
         </Button>

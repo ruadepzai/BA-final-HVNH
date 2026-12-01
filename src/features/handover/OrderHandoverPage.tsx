@@ -144,14 +144,9 @@ export default function OrderHandoverPage() {
         ]}
       />
 
-      <div>
-        <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
-          {MESSAGES.handover.handoverPageTitle}
-        </Typography.Title>
-        <Typography.Text type="secondary">
-          {MESSAGES.handover.handoverPageSubtitle}
-        </Typography.Text>
-      </div>
+      <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
+        {MESSAGES.handover.handoverPageTitle}
+      </Typography.Title>
 
       {!isBooked && !successOpen && (
         <ErrorBanner message={MESSAGES.handover.notBookedError} />
@@ -252,12 +247,6 @@ export default function OrderHandoverPage() {
                   readOnly
                   className="app-readonly-input"
                 />
-                <Typography.Text
-                  type="secondary"
-                  style={{ display: 'block', marginTop: 4, fontSize: token.fontSizeSM }}
-                >
-                  {MESSAGES.handover.actualHandoverAtHint}
-                </Typography.Text>
               </div>
 
               {/* Khung cảnh báo chặn giao khi Còn phải thanh toán > 0 đ (AC 6.1.1 AC3) */}
@@ -285,32 +274,16 @@ export default function OrderHandoverPage() {
                 >
                   {MESSAGES.common.back}
                 </Button>
-                <Button
-                  type="primary"
-                  disabled={!canSubmit}
-                  loading={submitting}
-                  onClick={() => void handleConfirmHandover()}
-                >
-                  {MESSAGES.handover.confirmHandoverButton}
-                </Button>
+                {canSubmit && (
+                  <Button
+                    type="primary"
+                    loading={submitting}
+                    onClick={() => void handleConfirmHandover()}
+                  >
+                    {MESSAGES.handover.confirmHandoverButton}
+                  </Button>
+                )}
               </Flex>
-
-              {/* Nhãn chỉ dẫn luồng trạng thái khi đủ điều kiện giao */}
-              {canSubmit && (
-                <div
-                  style={{
-                    padding: `${token.paddingSM}px ${token.padding}px`,
-                    borderRadius: token.borderRadius,
-                    border: `1px dashed ${token.colorBorder}`,
-                    backgroundColor: token.colorBgLayout,
-                    textAlign: 'center',
-                  }}
-                >
-                  <Typography.Text type="secondary">
-                    {MESSAGES.handover.handoverTransitionHint}
-                  </Typography.Text>
-                </div>
-              )}
             </Flex>
           </Card>
         </Col>

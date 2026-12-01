@@ -63,5 +63,5 @@ export interface TempPasswordResult {
   fullName: string;
   phone: string;
   tempPassword: string;
-  expiresAt: string;
+  expiresAt: string | null;
 }

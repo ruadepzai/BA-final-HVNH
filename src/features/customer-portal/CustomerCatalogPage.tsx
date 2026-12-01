@@ -151,6 +151,25 @@ export default function CustomerCatalogPage() {
     }
   };
 
+  const hasActiveFilters =
+    keywordInput.trim() !== '' ||
+    appliedFilter.keyword !== '' ||
+    sizeInput !== 'ALL' ||
+    priceRangeInput !== 'ALL';
+
+  const handleClearFilters = () => {
+    setKeywordInput('');
+    setKeywordError(null);
+    setSizeInput('ALL');
+    setPriceRangeInput('ALL');
+    setPage(1);
+    setAppliedFilter({
+      keyword: '',
+      size: 'ALL',
+      priceRange: 'ALL',
+    });
+  };
+
   const categoryTitleName =
     categoryMenu === 'ALL_CLOTHING'
       ? MESSAGES.customerPortal.allClothingLabel
@@ -219,6 +238,12 @@ export default function CustomerCatalogPage() {
           <Button type="primary" onClick={handleSearch}>
             {MESSAGES.common.search}
           </Button>
+
+          {hasActiveFilters && (
+            <Button type="default" onClick={handleClearFilters}>
+              {MESSAGES.costumes.clearFilters}
+            </Button>
+          )}
         </Flex>
       </Card>
 
@@ -245,13 +270,14 @@ export default function CustomerCatalogPage() {
             }}
           >
             {items.map((item) => {
-              // Wireframe 4.1.1 mục 7.5: Mẫu Hết và phụ kiện size "Free" không hiện dòng "Size còn"
+              // Wireframe 4.1.1 mục 7.5: Mẫu Hết và phụ kiện size "Free"/"Freesize" không hiện dòng "Size còn"
+              const firstSizeLower = item.availableSizesSorted[0]?.toLowerCase() ?? '';
               const showSizes =
                 item.stockStatus === 'AVAILABLE' &&
                 !(
                   item.isAccessory &&
                   item.availableSizesSorted.length === 1 &&
-                  item.availableSizesSorted[0].toLowerCase() === 'free'
+                  (firstSizeLower === 'free' || firstSizeLower === 'freesize')
                 );
 
               return (

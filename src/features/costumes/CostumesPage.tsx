@@ -26,14 +26,9 @@ export default function CostumesPage() {
   return (
     <Flex vertical gap={token.padding}>
       <Flex align="center" justify="space-between" wrap gap={token.paddingSM}>
-        <div>
-          <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
-            {MESSAGES.costumes.pageTitle}
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            {MESSAGES.costumes.pageSubtitle}
-          </Typography.Text>
-        </div>
+        <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
+          {MESSAGES.costumes.pageTitle}
+        </Typography.Title>
 
         <Space>
           {ENABLE_DEMO_CONTROLS && (

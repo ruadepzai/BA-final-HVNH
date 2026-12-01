@@ -9,6 +9,7 @@ import type {
 } from '@/types/customer';
 import type { StaffAccount } from '@/types/staff';
 import { generateSalt, generateTempPassword, hashPasswordSync } from '@/utils/security';
+import { normalizeVietnameseText } from '@/utils/string';
 import { MAX_SEARCH_KEYWORD_LENGTH, validateVietnamesePhone } from '@/utils/validation';
 import { recordAuditLog } from './auditLogService';
 import {
@@ -90,12 +91,13 @@ export function resolveStaffCustomerPermissions(
   }
 
   if (isSalesStaff) {
+    // Lead chốt #28: Loại khách chỉ Trưởng bộ phận và Chủ cửa hàng chỉnh sửa
     return {
-      canEdit: true,
+      canEdit: !customer.hasLoginAccount,
       canEditFullName: !customer.hasLoginAccount,
       canEditPhone: !customer.hasLoginAccount,
       canEditAddress: !customer.hasLoginAccount,
-      canEditInternalFields: true,
+      canEditInternalFields: false,
       canIssueTempPassword: false,
     };
   }
@@ -154,13 +156,15 @@ export async function searchCustomersForStaff(
   }
 
   const kw = rawKeyword.trim().toLowerCase();
+  const normalizedKw = normalizeVietnameseText(rawKeyword);
 
   const filtered = mockDb.customers
     .filter((cus) => {
       if (!kw) return true;
       return (
         cus.phone.toLowerCase().includes(kw) ||
-        cus.customerCode.toLowerCase().includes(kw)
+        cus.customerCode.toLowerCase().includes(kw) ||
+        normalizeVietnameseText(cus.fullName).includes(normalizedKw)
       );
     })
     .sort((a, b) => a.customerCode.localeCompare(b.customerCode));

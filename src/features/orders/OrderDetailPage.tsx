@@ -65,6 +65,7 @@ export default function OrderDetailPage() {
   const canApproveCancel = isSalesCancelApprover(staffUser);
   const canHandover = hasStaffPermission('CONFIRM_HANDOVER');
   const canReturn = hasStaffPermission('CONFIRM_RETURN');
+  const canPrintSlip = hasStaffPermission('PRINT_RENTAL_SLIP');
 
   const [order, setOrder] = useState<RentalOrderRecord | null>(null);
   const [history, setHistory] = useState<AuditLogEntry[]>([]);
@@ -158,8 +159,8 @@ export default function OrderDetailPage() {
 
   const showReturnButton = canReturn && order.status === 'RENTING';
 
-  // AC 4.3.6 AC2: Nút "In phiếu thuê" chỉ hiện ở trạng thái Đã đặt
-  const showPrintButton = order.status === 'BOOKED';
+  // AC 4.3.6 AC2 & Lead chốt: Chỉ NV Kinh doanh, Trưởng BP Kinh doanh, Chủ cửa hàng mới in được phiếu ở trạng thái Đã đặt
+  const showPrintButton = canPrintSlip && order.status === 'BOOKED';
 
   const costumeColumns: ColumnsType<OrderCostumeLine> = [
     {
@@ -327,10 +328,10 @@ export default function OrderDetailPage() {
             <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
               {order.orderCode}
             </Typography.Title>
-            <StatusTag status={order.status} />
             <Tag style={{ marginInlineEnd: 0 }}>
               {MESSAGES.orders.orderTypeLabels[order.orderType]}
             </Tag>
+            <StatusTag status={order.status} />
             {hasPendingCancelRequest && (
               <Tag
                 style={{

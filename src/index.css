@@ -35,6 +35,13 @@ body,
   border-bottom: 1px solid var(--app-color-border) !important;
 }
 
+/* Breadcrumb: in đậm mục cuối cùng (màn hình đang hiển thị) */
+.ant-breadcrumb li:last-child,
+.ant-breadcrumb li:last-child .ant-breadcrumb-link {
+  font-weight: 600;
+  color: var(--app-color-text);
+}
+
 .app-costume-card-title {
   display: -webkit-box;
   -webkit-line-clamp: 2;

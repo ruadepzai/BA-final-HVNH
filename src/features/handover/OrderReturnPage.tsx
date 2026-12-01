@@ -1,5 +1,4 @@
 import {
-  Alert,
   Breadcrumb,
   Button,
   Card,
@@ -170,14 +169,9 @@ export default function OrderReturnPage() {
         ]}
       />
 
-      <div>
-        <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
-          {MESSAGES.handover.returnPageTitle}
-        </Typography.Title>
-        <Typography.Text type="secondary">
-          {MESSAGES.handover.returnPageSubtitle}
-        </Typography.Text>
-      </div>
+      <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
+        {MESSAGES.handover.returnPageTitle}
+      </Typography.Title>
 
       {!isRenting && !successOpen && (
         <ErrorBanner message={MESSAGES.handover.notRentingError} />
@@ -308,12 +302,6 @@ export default function OrderReturnPage() {
                 </Flex>
               </div>
 
-              <Alert
-                type="info"
-                showIcon
-                title={MESSAGES.handover.phase1ReturnNotice}
-              />
-
               <Flex justify="end" gap={token.paddingSM}>
                 <Button
                   type="default"
@@ -331,20 +319,6 @@ export default function OrderReturnPage() {
                   {MESSAGES.handover.confirmReturnButton}
                 </Button>
               </Flex>
-
-              <div
-                style={{
-                  padding: `${token.paddingSM}px ${token.padding}px`,
-                  borderRadius: token.borderRadius,
-                  border: `1px dashed ${token.colorBorder}`,
-                  backgroundColor: token.colorBgLayout,
-                  textAlign: 'center',
-                }}
-              >
-                <Typography.Text type="secondary">
-                  {MESSAGES.handover.returnTransitionHint}
-                </Typography.Text>
-              </div>
             </Flex>
           </Card>
         </Col>

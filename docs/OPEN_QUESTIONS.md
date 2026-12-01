@@ -225,7 +225,6 @@ Các vị trí dùng giá trị tạm trong mã nguồn đều được đánh d
 - **Giá trị tạm thời đang dùng:** Mốc 24 giờ cho `TB-K4` và tổng hợp theo ngày hiện tại cho `TB-N3` trong `src/services/notificationService.ts`.
 - **Cần BA/KH xác nhận:** Chốt mốc thời gian nhắc nhận và khung giờ tổng hợp hằng ngày cho Kho.
 
-## 33. Giới hạn đặt trước tối đa cho "Thời điểm nhận" (90 ngày)
+## 33. Giới hạn đặt trước tối đa cho "Thời điểm nhận" (1 tháng / 30 ngày) — ĐÃ CHỐT
 - **Thiếu quy tắc trong `/docs`:** `docs/AC-4.1,4.3.docx` (4.1.5, 4.3.1) mới chốt `Thời điểm nhận ≥ hiện tại` và `thời gian thuê tối đa 7 ngày`, chưa có giới hạn số ngày đặt trước tối đa.
-- **Giá trị tạm thời đang dùng (do người dùng chốt):** Giới hạn đặt trước tối đa **90 ngày** tính từ hôm nay (khóa năm/tháng/ngày vượt quá trên `RentalDateTimePicker` và validate trong `src/utils/pricing.ts`).
-- **Cần BA/KH xác nhận:** Bổ sung giới hạn đặt trước tối đa (30 / 60 / 90 ngày) và câu thông báo lỗi tương ứng vào `AC-4.1.5` & `AC-4.3.1`.
+- **Quyết định đã chốt bởi Lead:** Giới hạn đặt trước tối đa **1 tháng (30 ngày)** tính từ hôm nay và chỉ cho chọn trong phạm vi **2 năm (năm hiện tại + năm kế tiếp)** (`src/utils/pricing.ts`, `src/components/RentalDateTimePicker.tsx`).

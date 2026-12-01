@@ -13,9 +13,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DataTable, SearchInput, StockTag } from '@/components';
 import {
-  ALL_COSTUME_CATEGORIES,
+  ALL_ADMIN_COSTUME_CATEGORIES,
+  ALL_FILTER_SIZES,
   COSTUME_CATEGORY_LABELS,
-  SUGGESTED_COSTUME_SIZES,
+  isSizeAllowedForCategory,
 } from '@/constants/costumes';
 import { MESSAGES } from '@/constants/messages';
 import { useAuth } from '@/contexts/useAuth';
@@ -74,7 +75,7 @@ export function CostumeListTab({
   });
 
   const [rows, setRows] = useState<CostumeListItemView[]>([]);
-  const [availableSizes, setAvailableSizes] = useState<string[]>(SUGGESTED_COSTUME_SIZES);
+  const [availableSizes, setAvailableSizes] = useState<string[]>(ALL_FILTER_SIZES);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
@@ -108,7 +109,7 @@ export function CostumeListTab({
         setTotalItems(res.total);
         setTotalInSystem(res.totalInSystem);
         const mergedSizes = Array.from(
-          new Set([...SUGGESTED_COSTUME_SIZES, ...res.availableSizesInSystem]),
+          new Set([...ALL_FILTER_SIZES, ...res.availableSizesInSystem]),
         );
         setAvailableSizes(mergedSizes);
       } catch (err) {
@@ -177,7 +178,7 @@ export function CostumeListTab({
   const categoryOptions = useMemo(
     () => [
       { value: 'ALL' as const, label: MESSAGES.costumes.allCategories },
-      ...ALL_COSTUME_CATEGORIES.map((cat) => ({
+      ...ALL_ADMIN_COSTUME_CATEGORIES.map((cat) => ({
         value: cat,
         label: COSTUME_CATEGORY_LABELS[cat],
       })),
@@ -188,9 +189,13 @@ export function CostumeListTab({
   const sizeOptions = useMemo(
     () => [
       { value: 'ALL', label: MESSAGES.costumes.allSizes },
-      ...availableSizes.map((s) => ({ value: s, label: s })),
+      ...availableSizes.map((s) => ({
+        value: s,
+        label: s,
+        disabled: !isSizeAllowedForCategory(categoryInput, s),
+      })),
     ],
-    [availableSizes],
+    [availableSizes, categoryInput],
   );
 
   const statusOptions = useMemo(
@@ -319,39 +324,50 @@ export function CostumeListTab({
     {
       title: MESSAGES.costumes.columns.actions,
       key: 'actions',
-      width: 240,
-      render: (_, record) => (
-        <Space size={4} wrap>
-          <Button
-            type="link"
-            size="small"
-            onClick={() => setDetailCostume(record)}
-          >
-            {MESSAGES.costumes.actions.viewDetail}
-          </Button>
-
-          {canManageCostumes && (
+      width: 280,
+      render: (_, record) => {
+        const hasExistingSizes = record.sizes.length > 0;
+        const canAccessInventorySetup = hasExistingSizes
+          ? canEditCostumeInfo
+          : canManageCostumes;
+        return (
+          <Flex align="center" gap={12} wrap={false}>
             <Button
               type="link"
               size="small"
-              onClick={() => navigate(`/admin/costumes/${record.id}/inventory`)}
+              style={{ padding: 0, whiteSpace: 'nowrap' }}
+              onClick={() => setDetailCostume(record)}
             >
-              {MESSAGES.costumes.actions.setupInventory}
+              {MESSAGES.costumes.actions.viewDetail}
             </Button>
-          )}
 
-          {/* AC 3.1.2 AC1 & AC 3.1.8 AC1: Nút Sửa chỉ hiện với Trưởng bộ phận Kho */}
-          {canEditCostumeInfo && (
-            <Button
-              type="link"
-              size="small"
-              onClick={() => navigate(`/admin/costumes/${record.id}/edit`)}
-            >
-              {MESSAGES.costumes.actions.edit}
-            </Button>
-          )}
-        </Space>
-      ),
+            {canAccessInventorySetup && (
+              <Button
+                type="link"
+                size="small"
+                style={{ padding: 0, whiteSpace: 'nowrap' }}
+                onClick={() => navigate(`/admin/costumes/${record.id}/inventory`)}
+              >
+                {hasExistingSizes
+                  ? MESSAGES.costumes.actions.editInventory
+                  : MESSAGES.costumes.actions.setupInventory}
+              </Button>
+            )}
+
+            {/* AC 3.1.2 AC1 & AC 3.1.8 AC1: Nút Sửa chỉ hiện với Trưởng bộ phận Kho */}
+            {canEditCostumeInfo && (
+              <Button
+                type="link"
+                size="small"
+                style={{ padding: 0, whiteSpace: 'nowrap' }}
+                onClick={() => navigate(`/admin/costumes/${record.id}/edit`)}
+              >
+                {MESSAGES.costumes.actions.edit}
+              </Button>
+            )}
+          </Flex>
+        );
+      },
     },
   ];
 
@@ -376,7 +392,12 @@ export function CostumeListTab({
           <Select
             value={categoryInput}
             options={categoryOptions}
-            onChange={(val) => setCategoryInput(val)}
+            onChange={(val) => {
+              setCategoryInput(val);
+              if (sizeInput !== 'ALL' && !isSizeAllowedForCategory(val, sizeInput)) {
+                setSizeInput('ALL');
+              }
+            }}
             style={{ width: 185 }}
           />
 

@@ -2,9 +2,7 @@ import {
   Breadcrumb,
   Button,
   Card,
-  Checkbox,
   Descriptions,
-  Divider,
   Flex,
   Form,
   Input,
@@ -43,8 +41,6 @@ interface StaffEditCustomerFormValues {
   phone: string;
   address: string;
   customerType: CustomerType;
-  internalNote: string;
-  idVerified: boolean;
 }
 
 /**
@@ -99,8 +95,6 @@ export default function CustomerDetailPage() {
       phone: customer.phone,
       address: customer.address,
       customerType: customer.customerType,
-      internalNote: customer.internalNote,
-      idVerified: customer.idVerified,
     });
     setEditing(true);
   };
@@ -122,8 +116,6 @@ export default function CustomerDetailPage() {
         phone: permissions.canEditPhone ? values.phone : undefined,
         address: permissions.canEditAddress ? values.address : undefined,
         customerType: permissions.canEditInternalFields ? values.customerType : undefined,
-        internalNote: permissions.canEditInternalFields ? values.internalNote : undefined,
-        idVerified: permissions.canEditInternalFields ? values.idVerified : undefined,
       });
       setCustomer(res.customer);
       setPermissions(res.permissions);
@@ -243,63 +235,32 @@ export default function CustomerDetailPage() {
       {saveError && <ErrorBanner message={saveError} />}
 
       {!editing ? (
-        <Flex vertical gap={token.padding}>
-          <Card size="small" title="Thông tin khách hàng">
-            <Descriptions column={{ xs: 1, sm: 2 }} bordered size="small">
-              <Descriptions.Item label={MESSAGES.customerAccount.customerCodeLabel}>
-                <Typography.Text strong>{customer.customerCode}</Typography.Text>
-              </Descriptions.Item>
-              <Descriptions.Item label={MESSAGES.customersAdmin.accountStatusLabel}>
-                {customer.hasLoginAccount
-                  ? MESSAGES.customersAdmin.accountHasLogin
-                  : MESSAGES.customersAdmin.accountNoLogin}
-              </Descriptions.Item>
-              <Descriptions.Item label={MESSAGES.customerAccount.fullNameLabel}>
-                {customer.fullName}
-              </Descriptions.Item>
-              <Descriptions.Item label={MESSAGES.customerAccount.phoneLabel}>
-                {customer.phone}
-              </Descriptions.Item>
-              <Descriptions.Item label={MESSAGES.customerAccount.addressLabel} span={2}>
-                {customer.address || '—'}
-              </Descriptions.Item>
-            </Descriptions>
-          </Card>
-
-          <Card size="small" title={MESSAGES.customersAdmin.internalSectionTitle}>
-            <Descriptions column={{ xs: 1, sm: 2 }} bordered size="small">
-              <Descriptions.Item label={MESSAGES.customersAdmin.customerTypeLabel}>
-                <Tag style={{ marginInlineEnd: 0 }}>
-                  {MESSAGES.customersAdmin.customerTypeLabels[customer.customerType]}
-                </Tag>
-              </Descriptions.Item>
-              <Descriptions.Item label={MESSAGES.customersAdmin.idVerifiedLabel}>
-                <Tag
-                  style={{
-                    marginInlineEnd: 0,
-                    backgroundColor: customer.idVerified
-                      ? token.colorSuccess
-                      : token.colorBgContainerDisabled,
-                    color: customer.idVerified
-                      ? token.colorBgContainer
-                      : token.colorTextSecondary,
-                    border: 'none',
-                    fontWeight: 600,
-                  }}
-                >
-                  {customer.idVerified
-                    ? MESSAGES.customersAdmin.idVerifiedYes
-                    : MESSAGES.customersAdmin.idVerifiedNo}
-                </Tag>
-              </Descriptions.Item>
-              <Descriptions.Item label={MESSAGES.customersAdmin.internalNoteLabel} span={2}>
-                <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-wrap' }}>
-                  {customer.internalNote || '—'}
-                </Typography.Paragraph>
-              </Descriptions.Item>
-            </Descriptions>
-          </Card>
-        </Flex>
+        <Card size="small" title="Thông tin khách hàng">
+          <Descriptions column={{ xs: 1, sm: 2 }} bordered size="small">
+            <Descriptions.Item label={MESSAGES.customerAccount.customerCodeLabel}>
+              <Typography.Text strong>{customer.customerCode}</Typography.Text>
+            </Descriptions.Item>
+            <Descriptions.Item label={MESSAGES.customersAdmin.accountStatusLabel}>
+              {customer.hasLoginAccount
+                ? MESSAGES.customersAdmin.accountHasLogin
+                : MESSAGES.customersAdmin.accountNoLogin}
+            </Descriptions.Item>
+            <Descriptions.Item label={MESSAGES.customerAccount.fullNameLabel}>
+              {customer.fullName}
+            </Descriptions.Item>
+            <Descriptions.Item label={MESSAGES.customerAccount.phoneLabel}>
+              {customer.phone}
+            </Descriptions.Item>
+            <Descriptions.Item label={MESSAGES.customersAdmin.customerTypeLabel}>
+              <Tag style={{ marginInlineEnd: 0 }}>
+                {MESSAGES.customersAdmin.customerTypeLabels[customer.customerType]}
+              </Tag>
+            </Descriptions.Item>
+            <Descriptions.Item label={MESSAGES.customerAccount.addressLabel}>
+              {customer.address || '—'}
+            </Descriptions.Item>
+          </Descriptions>
+        </Card>
       ) : (
         <Card>
           <Form<StaffEditCustomerFormValues>
@@ -401,10 +362,6 @@ export default function CustomerDetailPage() {
               />
             </Form.Item>
 
-            <Divider plain>
-              {MESSAGES.customersAdmin.internalSectionTitle}
-            </Divider>
-
             <Form.Item
               name="customerType"
               label={MESSAGES.customersAdmin.customerTypeLabel}
@@ -426,38 +383,6 @@ export default function CustomerDetailPage() {
                   },
                 ]}
               />
-            </Form.Item>
-
-            <Form.Item
-              name="internalNote"
-              label={MESSAGES.customersAdmin.internalNoteLabel}
-              rules={[
-                {
-                  validator: async (_, val: string | undefined) => {
-                    if ((val ?? '').trim().length > 500) {
-                      throw new Error(MESSAGES.customersAdmin.internalNoteMaxError);
-                    }
-                  },
-                },
-              ]}
-            >
-              <Input.TextArea
-                rows={4}
-                maxLength={500}
-                showCount
-                placeholder={MESSAGES.customersAdmin.internalNotePlaceholder}
-                disabled={!permissions.canEditInternalFields || saving}
-              />
-            </Form.Item>
-
-            <Form.Item
-              name="idVerified"
-              valuePropName="checked"
-              extra={MESSAGES.customersAdmin.idVerifiedHint}
-            >
-              <Checkbox disabled={!permissions.canEditInternalFields || saving}>
-                {MESSAGES.customersAdmin.idVerifiedLabel}
-              </Checkbox>
             </Form.Item>
 
             <Flex justify="end" gap={token.paddingSM}>

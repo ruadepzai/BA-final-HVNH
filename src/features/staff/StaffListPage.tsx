@@ -363,14 +363,9 @@ export default function StaffListPage() {
     <Flex vertical gap={token.padding}>
       {/* Tiêu đề trang + nút "+ Tạo tài khoản" góc phải */}
       <Flex align="center" justify="space-between" wrap gap={token.paddingSM}>
-        <div>
-          <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
-            {MESSAGES.staff.listTitle}
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            {MESSAGES.staff.listSubtitle}
-          </Typography.Text>
-        </div>
+        <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
+          {MESSAGES.staff.listTitle}
+        </Typography.Title>
 
         <Space>
           {ENABLE_DEMO_CONTROLS && (

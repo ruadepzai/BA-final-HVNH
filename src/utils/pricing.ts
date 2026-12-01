@@ -24,8 +24,8 @@ export interface OrderPricingBreakdown {
 export const OPENING_HOUR_MINUTES = 8 * 60 + 30; // 08:30
 export const CLOSING_HOUR_MINUTES = 20 * 60 + 30; // 20:30
 export const MAX_RENTAL_DAYS = 7;
-// TODO(open-question): Giới hạn đặt trước tối đa 90 ngày do người dùng chốt tạm, chưa có trong /docs (docs/OPEN_QUESTIONS.md mục 33).
-export const MAX_ADVANCE_BOOKING_DAYS = 90;
+// Lead chốt: giới hạn đặt trước tối đa 1 tháng (30 ngày)
+export const MAX_ADVANCE_BOOKING_DAYS = 30;
 export const HOLD_DURATION_HOURS = 3;
 
 const HOUR_MS = 60 * 60 * 1000;

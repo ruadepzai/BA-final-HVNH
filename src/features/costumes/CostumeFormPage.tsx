@@ -23,7 +23,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ConfirmModal, ErrorBanner } from '@/components';
 import {
-  ALL_COSTUME_CATEGORIES,
+  ALL_ADMIN_COSTUME_CATEGORIES,
   COSTUME_CATEGORY_LABELS,
   MAX_COSTUME_DESCRIPTION_LENGTH,
   MAX_COSTUME_IMAGES,
@@ -149,7 +149,7 @@ export default function CostumeFormPage({ mode }: CostumeFormPageProps) {
 
   const categoryOptions = useMemo(
     () =>
-      ALL_COSTUME_CATEGORIES.map((cat) => ({
+      ALL_ADMIN_COSTUME_CATEGORIES.map((cat) => ({
         value: cat,
         label: COSTUME_CATEGORY_LABELS[cat],
       })),
@@ -406,18 +406,11 @@ export default function CostumeFormPage({ mode }: CostumeFormPageProps) {
         ]}
       />
 
-      <div>
-        <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
-          {isEdit && initialModel
-            ? MESSAGES.costumes.form.editTitle(initialModel.code)
-            : MESSAGES.costumes.form.createTitle}
-        </Typography.Title>
-        <Typography.Text type="secondary">
-          {isEdit
-            ? MESSAGES.costumes.form.editSubtitle
-            : MESSAGES.costumes.form.createSubtitle}
-        </Typography.Text>
-      </div>
+      <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
+        {isEdit && initialModel
+          ? MESSAGES.costumes.form.editTitle(initialModel.code)
+          : MESSAGES.costumes.form.createTitle}
+      </Typography.Title>
 
       {bannerError && <ErrorBanner message={bannerError} />}
 

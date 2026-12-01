@@ -9,6 +9,8 @@ export interface QrDepositBoxProps {
   scheduleDeposit: number;
   subtitle?: string;
   expired?: boolean;
+  /** Thông báo trung tính khi chưa đủ thông tin tạo đơn (không hiển thị lỗi đỏ) */
+  pendingPlaceholder?: string;
 }
 
 const QR_GRID_SIZE = 21;
@@ -85,6 +87,7 @@ export function QrDepositBox({
   scheduleDeposit,
   subtitle,
   expired = false,
+  pendingPlaceholder,
 }: QrDepositBoxProps) {
   const { token } = theme.useToken();
   const transferContent = `${MESSAGES.orders.qr.transferContentPrefix} ${orderCode}`;
@@ -108,6 +111,22 @@ export function QrDepositBox({
   }
 
   if (!Number.isFinite(scheduleDeposit) || scheduleDeposit <= 0) {
+    if (pendingPlaceholder) {
+      return (
+        <Card size="small" title={MESSAGES.orders.qr.title}>
+          <div
+            style={{
+              padding: `${token.paddingSM}px ${token.padding}px`,
+              borderRadius: token.borderRadius,
+              backgroundColor: token.colorBgLayout,
+              textAlign: 'center',
+            }}
+          >
+            <Typography.Text type="secondary">{pendingPlaceholder}</Typography.Text>
+          </div>
+        </Card>
+      );
+    }
     return (
       <Card size="small" title={MESSAGES.orders.qr.title}>
         <ErrorBanner message={MESSAGES.orders.qr.invalidDepositError} />

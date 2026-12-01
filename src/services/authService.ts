@@ -1,7 +1,6 @@
 import { MESSAGES } from '@/constants/messages';
 import type { AuthenticatedStaff } from '@/types/auth';
 import type { StaffAccount } from '@/types/staff';
-import { isIsoExpired } from '@/utils/date';
 import { generateSalt, hashPassword, verifyPassword } from '@/utils/security';
 import { validatePasswordPolicy } from '@/utils/validation';
 import { recordAuditLog } from './auditLogService';
@@ -64,9 +63,7 @@ export async function loginStaff(
   }
 
   if (account.isTempPassword) {
-    if (isIsoExpired(account.tempPasswordExpiresAt)) {
-      throw new ServiceError('EXPIRED', MESSAGES.auth.tempPasswordExpired);
-    }
+    // Lead chốt #31: không đặt hạn 24h cho mật khẩu tạm, chỉ yêu cầu đổi mật khẩu khi đăng nhập
     return toAuthenticatedStaff(account, true);
   }
 

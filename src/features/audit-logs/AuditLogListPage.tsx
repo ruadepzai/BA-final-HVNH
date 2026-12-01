@@ -224,14 +224,9 @@ export default function AuditLogListPage() {
   return (
     <Flex vertical gap={token.padding}>
       <Flex align="center" justify="space-between" wrap gap={token.paddingSM}>
-        <div>
-          <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
-            {MESSAGES.auditLogs.pageTitle}
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            {MESSAGES.auditLogs.pageSubtitle}
-          </Typography.Text>
-        </div>
+        <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
+          {MESSAGES.auditLogs.pageTitle}
+        </Typography.Title>
 
         {ENABLE_DEMO_CONTROLS && (
           <Space size={6}>

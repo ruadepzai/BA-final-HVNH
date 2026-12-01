@@ -10,7 +10,7 @@ export const COSTUME_CATEGORY_LABELS: Record<CostumeCategory, string> = {
   ACCESSORY: 'Phụ kiện',
 };
 
-/** 5 loại trang phục cố định dùng trong danh mục 3.1 và mục "Tất cả trang phục" của Khách (không gồm Phụ kiện). */
+/** 5 loại trang phục dùng trong mục "Tất cả trang phục" phía Khách (không gồm Phụ kiện). */
 export const ALL_COSTUME_CATEGORIES: CostumeCategory[] = [
   'AO_DAI',
   'PARTY_DRESS',
@@ -18,6 +18,55 @@ export const ALL_COSTUME_CATEGORIES: CostumeCategory[] = [
   'PERFORMANCE',
   'PHOTOSHOOT',
 ];
+
+/** Toàn bộ 6 loại trong màn quản trị Mẫu trang phục (gồm cả Phụ kiện theo chốt Lead). */
+export const ALL_ADMIN_COSTUME_CATEGORIES: CostumeCategory[] = [
+  ...ALL_COSTUME_CATEGORIES,
+  'ACCESSORY',
+];
+
+/** Size chuẩn cho 5 loại trang phục (không có Freesize và không có size giày số). */
+export const CLOTHING_SIZES: string[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+
+/** Size chuẩn cho loại Phụ kiện (size số giày + Freesize). */
+export const ACCESSORY_SIZES: string[] = [
+  '35',
+  '36',
+  '37',
+  '38',
+  '39',
+  '40',
+  '41',
+  '42',
+  'Freesize',
+];
+
+/** Toàn bộ danh sách size hiển thị khi chọn "Tất cả loại". */
+export const ALL_FILTER_SIZES: string[] = [...CLOTHING_SIZES, ...ACCESSORY_SIZES];
+
+export function isAccessoryCategory(category: CostumeCategory): boolean {
+  return category === 'ACCESSORY';
+}
+
+export function getAllowedSizesForCategory(category: CostumeCategory): string[] {
+  return isAccessoryCategory(category) ? ACCESSORY_SIZES : CLOTHING_SIZES;
+}
+
+export function isSizeAllowedForCategory(
+  category: CostumeCategory | 'ALL',
+  size: string,
+): boolean {
+  if (category === 'ALL') return true;
+  const normalized = size.trim().toLowerCase();
+  if (isAccessoryCategory(category)) {
+    return (
+      normalized === 'freesize' ||
+      normalized === 'free' ||
+      /^\d{2}$/.test(normalized)
+    );
+  }
+  return CLOTHING_SIZES.some((s) => s.toLowerCase() === normalized);
+}
 
 export type CustomerPriceRangeKey =
   | 'ALL'
@@ -37,7 +86,7 @@ export const CUSTOMER_PRICE_RANGE_OPTIONS: {
   { value: 'OVER_350K', label: 'Trên 350.000' },
 ];
 
-export const CUSTOMER_FILTER_SIZES: string[] = ['XS', 'S', 'M', 'L', 'XL'];
+export const CUSTOMER_FILTER_SIZES: string[] = [...CLOTHING_SIZES];
 
 export const RENTAL_POLICY_SECTIONS: {
   title: string;
@@ -75,18 +124,9 @@ export const RENTAL_POLICY_SECTIONS: {
 ];
 
 /**
- * Danh sách size gợi ý (đang chờ KH xác nhận Q-01 theo AC 3.1.4 AC2).
- * TODO(open-question): Xem docs/OPEN_QUESTIONS.md mục 14 về danh mục size chính thức.
+ * Danh sách size gợi ý tổng hợp (phục vụ tương thích ngược; form & bộ lọc lọc theo loại trang phục / phụ kiện).
  */
-export const SUGGESTED_COSTUME_SIZES: string[] = [
-  'XS',
-  'S',
-  'M',
-  'L',
-  'XL',
-  'XXL',
-  'Freesize',
-];
+export const SUGGESTED_COSTUME_SIZES: string[] = [...ALL_FILTER_SIZES];
 
 export const MAX_COSTUME_NAME_LENGTH = 150;
 export const MAX_COSTUME_DESCRIPTION_LENGTH = 1000;

@@ -1,5 +1,4 @@
 import {
-  AutoComplete,
   Breadcrumb,
   Button,
   Card,
@@ -8,9 +7,11 @@ import {
   Input,
   InputNumber,
   Modal,
+  Select,
   Space,
   Spin,
   Table,
+  Tooltip,
   Typography,
   theme,
 } from 'antd';
@@ -22,7 +23,9 @@ import { ConfirmModal, EmptyState, ErrorBanner } from '@/components';
 import {
   COSTUME_CATEGORY_LABELS,
   MAX_DECREASE_REASON_LENGTH,
-  SUGGESTED_COSTUME_SIZES,
+  getAllowedSizesForCategory,
+  isAccessoryCategory,
+  isSizeAllowedForCategory,
 } from '@/constants/costumes';
 import { MESSAGES } from '@/constants/messages';
 import { useAuth } from '@/contexts/useAuth';
@@ -54,9 +57,11 @@ export default function CostumeInventorySetupPage() {
   const { token } = theme.useToken();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { staffUser } = useAuth();
+  const { staffUser, hasStaffPermission } = useAuth();
+  const canEditOrDeleteExisting = hasStaffPermission('EDIT_COSTUME_INFO');
 
   const [costume, setCostume] = useState<CostumeListItemView | null>(null);
+  const [initialExistingCount, setInitialExistingCount] = useState(0);
   const [rows, setRows] = useState<EditableSizeRow[]>([]);
   const [decreaseReason, setDecreaseReason] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -77,6 +82,7 @@ export default function CostumeInventorySetupPage() {
     void getCostumeDetail(staffUser.id, id)
       .then((detail) => {
         setCostume(detail);
+        setInitialExistingCount(detail.sizes.length);
         setRows(
           detail.sizes.map((s) => ({
             rowKey: s.id,
@@ -112,12 +118,20 @@ export default function CostumeInventorySetupPage() {
     [rows],
   );
 
+  const isEditMode = initialExistingCount > 0;
+  const currentExistingCount = useMemo(
+    () => rows.filter((r) => !r.isNew).length,
+    [rows],
+  );
+  const hasDeletedExisting = currentExistingCount < initialExistingCount;
+
   const isDirty = useMemo(() => {
     if (rows.some((r) => r.isNew)) return true;
+    if (hasDeletedExisting) return true;
     if (rows.some((r) => r.total !== r.originalTotal)) return true;
     if (decreaseReason.trim() !== '') return true;
     return false;
-  }, [rows, decreaseReason]);
+  }, [rows, decreaseReason, hasDeletedExisting]);
 
   const handleRequestExit = () => {
     if (isDirty) {
@@ -142,7 +156,7 @@ export default function CostumeInventorySetupPage() {
     ]);
   };
 
-  const handleRemoveNewRow = (rowKey: string) => {
+  const handleRemoveRow = (rowKey: string) => {
     setRows((prev) => prev.filter((r) => r.rowKey !== rowKey));
     setFieldErrors({});
   };
@@ -183,6 +197,10 @@ export default function CostumeInventorySetupPage() {
 
       if (!trimmedSize) {
         nextErrors[`row_${i}_size`] = MESSAGES.costumes.inventorySetup.sizeRequired;
+      } else if (!isSizeAllowedForCategory(costume.category, trimmedSize)) {
+        nextErrors[`row_${i}_size`] = MESSAGES.costumes.inventorySetup.sizeInvalidForCategory(
+          isAccessoryCategory(costume.category),
+        );
       } else if (seenSizes.has(key)) {
         nextErrors[`row_${i}_size`] = MESSAGES.costumes.inventorySetup.sizeDuplicated;
       } else {
@@ -239,10 +257,13 @@ export default function CostumeInventorySetupPage() {
     }
   };
 
-  const sizeSuggestions = useMemo(
-    () => SUGGESTED_COSTUME_SIZES.map((s) => ({ value: s })),
-    [],
-  );
+  const allowedSizeOptions = useMemo(() => {
+    if (!costume) return [];
+    return getAllowedSizesForCategory(costume.category).map((s) => ({
+      value: s,
+      label: s,
+    }));
+  }, [costume]);
 
   const columns: ColumnsType<EditableSizeRow> = [
     {
@@ -259,9 +280,9 @@ export default function CostumeInventorySetupPage() {
         return (
           <div>
             {record.isNew ? (
-              <AutoComplete
-                value={record.size}
-                options={sizeSuggestions}
+              <Select
+                value={record.size || undefined}
+                options={allowedSizeOptions}
                 onChange={(val) => handleRowSizeChange(index, val)}
                 placeholder={MESSAGES.costumes.inventorySetup.sizePlaceholder}
                 status={err ? 'error' : undefined}
@@ -342,18 +363,49 @@ export default function CostumeInventorySetupPage() {
     {
       title: MESSAGES.costumes.inventorySetup.actionColumn,
       key: 'action',
-      width: 90,
+      width: 120,
       align: 'center',
-      render: (_, record) =>
-        record.isNew ? (
-          <Button
-            type="text"
-            danger
-            icon={<DeleteOutlined />}
-            aria-label="Xóa dòng size"
-            onClick={() => handleRemoveNewRow(record.rowKey)}
-          />
-        ) : null,
+      render: (_, record) => {
+        if (record.isNew) {
+          return (
+            <Tooltip title="Xóa dòng size mới thêm chưa lưu">
+              <Button
+                type="text"
+                danger
+                size="small"
+                icon={<DeleteOutlined />}
+                aria-label="Xóa dòng"
+                onClick={() => handleRemoveRow(record.rowKey)}
+              >
+                Xóa dòng
+              </Button>
+            </Tooltip>
+          );
+        }
+        if (!canEditOrDeleteExisting) return null;
+        const isBusy = record.committedMin > 0 || record.processingCount > 0;
+        return (
+          <Tooltip
+            title={
+              isBusy
+                ? MESSAGES.costumes.inventorySetup.cannotDeleteBusySize
+                : 'Xóa size này khỏi mẫu'
+            }
+          >
+            <Button
+              type="text"
+              danger
+              size="small"
+              disabled={isBusy}
+              icon={<DeleteOutlined />}
+              aria-label={`Xóa size ${record.size}`}
+              onClick={() => handleRemoveRow(record.rowKey)}
+            >
+              Xóa size
+            </Button>
+          </Tooltip>
+        );
+      },
     },
   ];
 
@@ -395,18 +447,19 @@ export default function CostumeInventorySetupPage() {
               </a>
             ),
           },
-          { title: MESSAGES.costumes.breadcrumbInventorySetup },
+          {
+            title: isEditMode
+              ? MESSAGES.costumes.breadcrumbInventoryEdit
+              : MESSAGES.costumes.breadcrumbInventorySetup,
+          },
         ]}
       />
 
-      <div>
-        <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
-          {MESSAGES.costumes.inventorySetup.title(costume.code)}
-        </Typography.Title>
-        <Typography.Text type="secondary">
-          {MESSAGES.costumes.inventorySetup.subtitle}
-        </Typography.Text>
-      </div>
+      <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
+        {isEditMode
+          ? MESSAGES.costumes.inventorySetup.editTitle(costume.code)
+          : MESSAGES.costumes.inventorySetup.title(costume.code)}
+      </Typography.Title>
 
       {/* Thẻ tóm tắt mẫu trang phục (chỉ đọc) */}
       <Card size="small">
@@ -487,7 +540,9 @@ export default function CostumeInventorySetupPage() {
               {MESSAGES.common.back}
             </Button>
             <Button type="primary" loading={submitting} onClick={() => void handleSave()}>
-              {MESSAGES.costumes.inventorySetup.saveButton}
+              {isEditMode
+                ? MESSAGES.costumes.inventorySetup.saveEditButton
+                : MESSAGES.costumes.inventorySetup.saveButton}
             </Button>
           </Flex>
         </Flex>

@@ -10,7 +10,6 @@ import type {
   TempPasswordResult,
   UpdateStaffPayload,
 } from '@/types/staff';
-import { TEMP_PASSWORD_TTL_HOURS, isoFromNowHours } from '@/utils/date';
 import { generateSalt, generateTempPassword, hashPassword } from '@/utils/security';
 import { normalizeVietnameseText } from '@/utils/string';
 import {
@@ -168,7 +167,6 @@ export async function createStaffAccount(
   const salt = generateSalt(16);
   const passwordHash = await hashPassword(tempPassword, salt);
   const nowIso = new Date().toISOString();
-  const expiresAt = isoFromNowHours(TEMP_PASSWORD_TTL_HOURS);
 
   const newAccount: StaffAccount = {
     id,
@@ -181,7 +179,7 @@ export async function createStaffAccount(
     passwordHash,
     passwordSalt: salt,
     isTempPassword: true,
-    tempPasswordExpiresAt: expiresAt,
+    tempPasswordExpiresAt: null,
     lockReason: null,
     createdAt: nowIso,
     updatedAt: nowIso,
@@ -206,7 +204,7 @@ export async function createStaffAccount(
       fullName: newAccount.fullName,
       phone: newAccount.phone,
       tempPassword,
-      expiresAt,
+      expiresAt: null,
     },
   };
 }
@@ -408,22 +406,21 @@ export async function issueTempPasswordForStaff(
   const tempPassword = generateTempPassword();
   const salt = generateSalt(16);
   const passwordHash = await hashPassword(tempPassword, salt);
-  const expiresAt = isoFromNowHours(TEMP_PASSWORD_TTL_HOURS);
 
   target.passwordHash = passwordHash;
   target.passwordSalt = salt;
   target.isTempPassword = true;
-  target.tempPasswordExpiresAt = expiresAt;
+  target.tempPasswordExpiresAt = null;
   target.updatedAt = new Date().toISOString();
 
-  // AC 1.2.6 mục 8: Ghi "Cấp mật khẩu tạm", không ghi mật khẩu
+  // AC 1.2.6 mục 8: Ghi "Cấp mật khẩu tạm", không ghi mật khẩu (không đặt hạn 24h theo chốt Lead #31)
   recordAuditLog({
     actorId: caller.id,
     actorName: caller.fullName,
     actorCode: caller.employeeCode,
     eventType: 'ISSUE_TEMP_PASSWORD',
     target: target.employeeCode,
-    content: `Cấp mật khẩu tạm cho tài khoản ${target.fullName} (${target.employeeCode}), hiệu lực 24 giờ.`,
+    content: `Cấp mật khẩu tạm cho tài khoản ${target.fullName} (${target.employeeCode}).`,
   });
 
   return {
@@ -431,6 +428,6 @@ export async function issueTempPasswordForStaff(
     fullName: target.fullName,
     phone: target.phone,
     tempPassword,
-    expiresAt,
+    expiresAt: null,
   };
 }
