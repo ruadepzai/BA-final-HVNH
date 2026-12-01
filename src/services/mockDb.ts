@@ -548,6 +548,384 @@ function buildInitialCostumeModels(): CostumeModel[] {
       createdAt: created,
       updatedAt: created,
     },
+    {
+      id: 'costume-9',
+      code: 'MTP0009',
+      name: 'Áo dài gấm đỏ đô cổ tròn dáng suông',
+      category: 'AO_DAI',
+      description:
+        'Áo dài gấm họa tiết hoa mai nổi màu đỏ đô, dáng suông thanh lịch, phù hợp lễ Tết và chụp ảnh gia đình.',
+      pricePerDay: 280000,
+      depositAmount: 1400000,
+      images: [
+        {
+          id: 'img-9-1',
+          name: 'ao-dai-gam-do-do.jpg',
+          url: makeMockCostumeSvg('MTP0009', 'Áo dài gấm đỏ đô', APP_COLORS.errorBg, APP_COLORS.error),
+          sizeBytes: 410000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-10',
+      code: 'MTP0010',
+      name: 'Áo dài trắng nữ sinh tơ voan mềm',
+      category: 'AO_DAI',
+      description:
+        'Áo dài trắng truyền thống chất liệu tơ voan 2 lớp kín đáo, chuyên chụp ảnh kỷ yếu và bế giảng.',
+      pricePerDay: 140000,
+      depositAmount: 700000,
+      images: [
+        {
+          id: 'img-10-1',
+          name: 'ao-dai-trang-ky-yeu.jpg',
+          url: makeMockCostumeSvg('MTP0010', 'Áo dài trắng kỷ yếu', APP_COLORS.primaryBg, APP_COLORS.primary),
+          sizeBytes: 360000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-11',
+      code: 'MTP0011',
+      name: 'Áo dài cách tân pastel xanh ngọc tay lỡ',
+      category: 'AO_DAI',
+      description:
+        'Áo dài cách tân 4 tà phối quần ống rộng cùng tông xanh ngọc nhẹ nhàng, dễ vận động.',
+      pricePerDay: 220000,
+      depositAmount: 1100000,
+      images: [
+        {
+          id: 'img-11-1',
+          name: 'ao-dai-xanh-ngoc.jpg',
+          url: makeMockCostumeSvg('MTP0011', 'Áo dài xanh ngọc', APP_COLORS.successBg, APP_COLORS.success),
+          sizeBytes: 390000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-12',
+      code: 'MTP0012',
+      name: 'Váy dự tiệc lụa satin trễ vai champagne',
+      category: 'PARTY_DRESS',
+      description:
+        'Váy midi lụa satin cao cấp tông champagne ánh ngọc trai, thiết kế trễ vai tôn xương quai xanh.',
+      pricePerDay: 320000,
+      depositAmount: 1800000,
+      images: [
+        {
+          id: 'img-12-1',
+          name: 'vay-satin-champagne.jpg',
+          url: makeMockCostumeSvg('MTP0012', 'Váy satin champagne', APP_COLORS.warningBg, APP_COLORS.text),
+          sizeBytes: 440000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-13',
+      code: 'MTP0013',
+      name: 'Váy nhung đen cổ vuông xẻ tà quý phái',
+      category: 'PARTY_DRESS',
+      description:
+        'Váy dạ tiệc chất nhung tuyết co giãn nhẹ, xẻ tà tinh tế, thích hợp tiệc tối và gala dinner.',
+      pricePerDay: 340000,
+      depositAmount: 1900000,
+      images: [
+        {
+          id: 'img-13-1',
+          name: 'vay-nhung-den.jpg',
+          url: makeMockCostumeSvg('MTP0013', 'Váy nhung đen', APP_COLORS.bgDisabled, APP_COLORS.text),
+          sizeBytes: 430000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-14',
+      code: 'MTP0014',
+      name: 'Váy cocktail hoa nhí cổ yếm hồng phấn',
+      category: 'PARTY_DRESS',
+      description:
+        'Váy ngắn dáng chữ A chất voan tơ hoa nhí, thích hợp dự tiệc trà, sinh nhật và chụp ảnh dã ngoại.',
+      pricePerDay: 180000,
+      depositAmount: 900000,
+      images: [
+        {
+          id: 'img-14-1',
+          name: 'vay-cocktail-hong.jpg',
+          url: makeMockCostumeSvg('MTP0014', 'Váy cocktail hồng', APP_COLORS.errorBg, APP_COLORS.error),
+          sizeBytes: 350000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-15',
+      code: 'MTP0015',
+      name: 'Vest nam màu kem sữa dáng Hàn Quốc',
+      category: 'VEST',
+      description:
+        'Bộ vest nam 1 hàng khuy màu kem sáng trẻ trung, kèm quần âu ống đứng và khăn cài túi ngực.',
+      pricePerDay: 330000,
+      depositAmount: 2000000,
+      images: [
+        {
+          id: 'img-15-1',
+          name: 'vest-kem-han-quoc.jpg',
+          url: makeMockCostumeSvg('MTP0015', 'Vest kem Hàn Quốc', APP_COLORS.warningBg, APP_COLORS.text),
+          sizeBytes: 480000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-16',
+      code: 'MTP0016',
+      name: 'Vest tuxedo đen ve bóng dự lễ cưới',
+      category: 'VEST',
+      description:
+        'Tuxedo đen cổ ve lụa bóng sang trọng, kèm nơ đen và đai bụng cummerbund chuẩn lễ phục.',
+      pricePerDay: 480000,
+      depositAmount: 3000000,
+      images: [
+        {
+          id: 'img-16-1',
+          name: 'vest-tuxedo-den.jpg',
+          url: makeMockCostumeSvg('MTP0016', 'Tuxedo đen ve bóng', APP_COLORS.primaryBg, APP_COLORS.primary),
+          sizeBytes: 520000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-17',
+      code: 'MTP0017',
+      name: 'Vest nữ công sở màu be kèm quần suông',
+      category: 'VEST',
+      description:
+        'Set blazer nữ vai đứng màu be trung tính phối quần ống suông thanh lịch, phù hợp MC và sự kiện.',
+      pricePerDay: 240000,
+      depositAmount: 1300000,
+      images: [
+        {
+          id: 'img-17-1',
+          name: 'vest-nu-mau-be.jpg',
+          url: makeMockCostumeSvg('MTP0017', 'Vest nữ màu be', APP_COLORS.bgDisabled, APP_COLORS.text),
+          sizeBytes: 400000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-18',
+      code: 'MTP0018',
+      name: 'Trang phục múa dân gian áo tứ thân mớ ba',
+      category: 'PERFORMANCE',
+      description:
+        'Bộ áo tứ thân truyền thống kèm yếm đào, thắt lưng lụa và nón quai thao cho tiết mục dân gian.',
+      pricePerDay: 200000,
+      depositAmount: 1000000,
+      images: [
+        {
+          id: 'img-18-1',
+          name: 'ao-tu-than.jpg',
+          url: makeMockCostumeSvg('MTP0018', 'Áo tứ thân mớ ba', APP_COLORS.warningBg, APP_COLORS.text),
+          sizeBytes: 380000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-19',
+      code: 'MTP0019',
+      name: 'Trang phục múa đương đại voan xanh biển',
+      category: 'PERFORMANCE',
+      description:
+        'Váy múa chất voan tơ chuyển màu xanh biển loang ombre, tà rủ nhẹ bắt sáng sân khấu tốt.',
+      pricePerDay: 230000,
+      depositAmount: 1150000,
+      images: [
+        {
+          id: 'img-19-1',
+          name: 'mua-duong-dai-xanh.jpg',
+          url: makeMockCostumeSvg('MTP0019', 'Múa đương đại xanh', APP_COLORS.primaryBg, APP_COLORS.primary),
+          sizeBytes: 370000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-20',
+      code: 'MTP0020',
+      name: 'Trang phục biểu diễn Tây Bắc thổ cẩm rực rỡ',
+      category: 'PERFORMANCE',
+      description:
+        'Bộ váy áo thổ cẩm H-Mông đính xu bạc kèm khăn đội đầu, chuyên biểu diễn văn nghệ tập thể.',
+      pricePerDay: 190000,
+      depositAmount: 950000,
+      images: [
+        {
+          id: 'img-20-1',
+          name: 'tho-cam-tay-bac.jpg',
+          url: makeMockCostumeSvg('MTP0020', 'Thổ cẩm Tây Bắc', APP_COLORS.errorBg, APP_COLORS.error),
+          sizeBytes: 420000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-21',
+      code: 'MTP0021',
+      name: 'Việt phục Áo Tấc xanh lam cổ điển',
+      category: 'PHOTOSHOOT',
+      description:
+        'Áo Tấc tay rộng may từ gấm tơ tằm màu xanh lam, kèm quần trắng và khăn xếp chụp ảnh cổ trang.',
+      pricePerDay: 380000,
+      depositAmount: 2500000,
+      images: [
+        {
+          id: 'img-21-1',
+          name: 'ao-tac-xanh-lam.jpg',
+          url: makeMockCostumeSvg('MTP0021', 'Áo Tấc xanh lam', APP_COLORS.primaryBg, APP_COLORS.primary),
+          sizeBytes: 490000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-22',
+      code: 'MTP0022',
+      name: 'Váy vintage cổ điển châu Âu tay phồng',
+      category: 'PHOTOSHOOT',
+      description:
+        'Đầm dài phong cách cổ điển châu Âu phối ren cổ và đai eo corset, chụp ảnh ngoại cảnh cực nổi.',
+      pricePerDay: 290000,
+      depositAmount: 1600000,
+      images: [
+        {
+          id: 'img-22-1',
+          name: 'vay-vintage-chau-au.jpg',
+          url: makeMockCostumeSvg('MTP0022', 'Váy vintage châu Âu', APP_COLORS.successBg, APP_COLORS.success),
+          sizeBytes: 450000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-23',
+      code: 'MTP0023',
+      name: 'Cổ phục Giao Lĩnh vàng hoàng yến chụp ảnh',
+      category: 'PHOTOSHOOT',
+      description:
+        'Bộ Giao Lĩnh phối váy quây màu vàng hoàng yến thêu mây ngũ sắc, phù hợp concept cổ trang cung đình.',
+      pricePerDay: 420000,
+      depositAmount: 2600000,
+      images: [
+        {
+          id: 'img-23-1',
+          name: 'giao-linh-vang.jpg',
+          url: makeMockCostumeSvg('MTP0023', 'Giao Lĩnh vàng', APP_COLORS.warningBg, APP_COLORS.text),
+          sizeBytes: 510000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-24',
+      code: 'MTP0024',
+      name: 'Set kỷ yếu sơ mi trắng chân váy xếp ly',
+      category: 'PHOTOSHOOT',
+      description:
+        'Set chụp kỷ yếu học đường gồm sơ mi thắt nơ và chân váy xếp ly màu xanh than, gọn nhẹ trẻ trung.',
+      pricePerDay: 120000,
+      depositAmount: 500000,
+      images: [
+        {
+          id: 'img-24-1',
+          name: 'set-ky-yeu-hoc-duong.jpg',
+          url: makeMockCostumeSvg('MTP0024', 'Set kỷ yếu học đường', APP_COLORS.primaryBg, APP_COLORS.primary),
+          sizeBytes: 320000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-25',
+      code: 'MTP0025',
+      name: 'Mấn đội đầu ngọc trai thêu tay',
+      category: 'ACCESSORY',
+      description:
+        'Mấn đội đầu đính ngọc trai nhân tạo và hoa lụa thủ công, phối hoàn hảo với áo dài cưới và lễ Tết.',
+      pricePerDay: 90000,
+      depositAmount: 350000,
+      images: [
+        {
+          id: 'img-25-1',
+          name: 'man-ngoc-trai.jpg',
+          url: makeMockCostumeSvg('MTP0025', 'Mấn ngọc trai', APP_COLORS.warningBg, APP_COLORS.text),
+          sizeBytes: 240000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: 'costume-26',
+      code: 'MTP0026',
+      name: 'Túi cầm tay clutch đính đá dự tiệc',
+      category: 'ACCESSORY',
+      description:
+        'Clutch cứng đính đá lấp lánh kèm dây đeo xích tháo rời, phù hợp váy dạ hội và sự kiện buổi tối.',
+      pricePerDay: 110000,
+      depositAmount: 450000,
+      images: [
+        {
+          id: 'img-26-1',
+          name: 'clutch-dinh-da.jpg',
+          url: makeMockCostumeSvg('MTP0026', 'Clutch đính đá', APP_COLORS.bgDisabled, APP_COLORS.text),
+          sizeBytes: 280000,
+          mimeType: 'image/jpeg',
+        },
+      ],
+      createdAt: created,
+      updatedAt: created,
+    },
   ];
 }
 
@@ -736,6 +1114,42 @@ function buildInitialInventories(): CostumeSizeInventory[] {
       latestReturnNote: null,
       updatedAt: updated,
     },
+    // Tồn kho cho các mẫu MTP0009–MTP0026 (phục vụ kiểm thử phân trang nhiều trang & trạng thái Còn/Hết)
+    { id: 'inv-15', costumeId: 'costume-9', size: 'S', total: 4, available: 4, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-16', costumeId: 'costume-9', size: 'M', total: 5, available: 5, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-17', costumeId: 'costume-10', size: 'XS', total: 6, available: 6, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-18', costumeId: 'costume-10', size: 'S', total: 8, available: 8, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-19', costumeId: 'costume-10', size: 'M', total: 6, available: 6, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-20', costumeId: 'costume-11', size: 'S', total: 3, available: 3, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-21', costumeId: 'costume-11', size: 'L', total: 3, available: 3, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-22', costumeId: 'costume-12', size: 'S', total: 4, available: 4, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-23', costumeId: 'costume-12', size: 'M', total: 4, available: 4, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    // MTP0013: Hết toàn bộ (đang xử lý) để kiểm thử thẻ "Hết" không bị làm mờ
+    { id: 'inv-24', costumeId: 'costume-13', size: 'M', total: 2, available: 0, held: 0, reserved: 0, renting: 0, processing: 2, latestReturnNote: 'Giặt khô nhung tuyết sau tiệc tối', updatedAt: updated },
+    { id: 'inv-25', costumeId: 'costume-14', size: 'XS', total: 3, available: 3, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-26', costumeId: 'costume-14', size: 'S', total: 4, available: 4, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-27', costumeId: 'costume-15', size: 'M', total: 3, available: 3, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-28', costumeId: 'costume-15', size: 'L', total: 4, available: 4, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-29', costumeId: 'costume-15', size: 'XL', total: 2, available: 2, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-30', costumeId: 'costume-16', size: 'L', total: 3, available: 3, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-31', costumeId: 'costume-16', size: 'XL', total: 2, available: 2, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-32', costumeId: 'costume-17', size: 'S', total: 3, available: 3, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-33', costumeId: 'costume-17', size: 'M', total: 3, available: 3, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-34', costumeId: 'costume-18', size: 'Freesize', total: 10, available: 10, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-35', costumeId: 'costume-19', size: 'S', total: 5, available: 5, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-36', costumeId: 'costume-19', size: 'M', total: 5, available: 5, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-37', costumeId: 'costume-20', size: 'Freesize', total: 8, available: 8, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-38', costumeId: 'costume-21', size: 'M', total: 3, available: 3, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-39', costumeId: 'costume-21', size: 'L', total: 3, available: 3, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-40', costumeId: 'costume-22', size: 'S', total: 4, available: 4, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-41', costumeId: 'costume-22', size: 'M', total: 3, available: 3, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    // MTP0023: Hết toàn bộ (đang xử lý) để kiểm thử thẻ "Hết" không bị làm mờ
+    { id: 'inv-42', costumeId: 'costume-23', size: 'S', total: 1, available: 0, held: 0, reserved: 0, renting: 0, processing: 1, latestReturnNote: 'Kiểm tra chỉ thêu mây trên tay áo', updatedAt: updated },
+    { id: 'inv-43', costumeId: 'costume-24', size: 'XS', total: 6, available: 6, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-44', costumeId: 'costume-24', size: 'S', total: 8, available: 8, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-45', costumeId: 'costume-24', size: 'M', total: 6, available: 6, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-46', costumeId: 'costume-25', size: 'Free', total: 6, available: 6, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
+    { id: 'inv-47', costumeId: 'costume-26', size: 'Free', total: 4, available: 4, held: 0, reserved: 0, renting: 0, processing: 0, latestReturnNote: null, updatedAt: updated },
   ];
 }
 
@@ -1660,6 +2074,7 @@ function buildInitialCustomerNotifications(
 }
 
 const initialCostumes = buildInitialCostumeModels();
+const initialInventories = buildInitialInventories();
 const initialOrders = buildInitialOrders(initialCostumes);
 
 export const mockDb = {
@@ -1667,7 +2082,7 @@ export const mockDb = {
   auditLogs: buildInitialAuditLogs(),
   customers: buildInitialCustomers(),
   costumeModels: initialCostumes,
-  inventories: buildInitialInventories(),
+  inventories: initialInventories,
   orders: initialOrders,
   payments: buildInitialPayments(initialOrders),
   reconciliationTransactions: buildInitialReconciliationTransactions(initialOrders),
@@ -1677,7 +2092,7 @@ export const mockDb = {
   nextAuditSequence: 9,
   nextCustomerSequence: 6,
   nextCostumeSequence: initialCostumes.length + 1,
-  nextInventorySequence: 15,
+  nextInventorySequence: initialInventories.length + 1,
   nextOrderSequence: 111,
   nextPaymentSequence: 7,
   nextReconciliationSequence: 5,

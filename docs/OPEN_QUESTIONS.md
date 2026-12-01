@@ -114,12 +114,11 @@ Các vị trí dùng giá trị tạm trong mã nguồn đều được đánh d
 - **Giá trị tạm thời đang dùng (đã được người dùng xác nhận):** Bổ sung mã loại `'ACCESSORY'` (`Phụ kiện`) trong `src/types/costume.ts` & seed 2 mẫu phụ kiện (`MTP0007` giày size `36–38`, `MTP0008` quạt lụa size `Free`) trong `mockDb.ts` để kiểm thử đủ Module 4.1; giữ nguyên 5 loại cố định ở form thêm/sửa 3.1.
 - **Cần BA/KH xác nhận:** Xác nhận form thêm/sửa mẫu (3.1.1, 3.1.2) có bổ sung lựa chọn `"Phụ kiện"` không.
 
-## 17. Hiển thị thẻ mẫu "Hết" trên danh sách Khách (4.1.1 vs `docs/01_design-system.md`)
+## 17. Hiển thị thẻ mẫu "Hết" trên danh sách Khách (4.1.1 vs `docs/01_design-system.md`) — ĐÃ CHỐT
 - **Mâu thuẫn:**
-  - `docs/01_design-system.md` (ưu tiên cao nhất về giao diện): *"Thẻ mẫu: ... thẻ Hết hiển thị mờ."*
+  - `docs/01_design-system.md`: *"Thẻ mẫu: ... thẻ Hết hiển thị mờ."*
   - `docs/AC-4.1,4.3.docx` (4.1.1 Wireframe mục 7): *"Thẻ 'Hết' vẫn hiển thị rõ như thẻ 'Còn', vẫn bấm xem chi tiết."*
-- **Giá trị tạm thời đang dùng (đã được người dùng xác nhận):** Tuân thủ `docs/01_design-system.md` — tái sử dụng `CostumeCard` (hiển thị mờ `opacity: 0.55`, vẫn bấm vào xem chi tiết được).
-- **Cần BA/KH xác nhận:** Xác nhận thống nhất thẻ Hết hiển thị mờ hay rõ.
+- **Quyết định đã chốt bởi người dùng:** **Không làm mờ** thẻ mẫu `"Hết"` — hiển thị rõ bình thường kèm nhãn đỏ `"Hết"` (`src/components/CostumeCard.tsx`), khớp với `AC-4.1.1` Wireframe mục 7.
 
 ## 18. Hiển thị nút "Xác nhận giao" ở Chi tiết đơn `Đã đặt` còn nợ `> 0 đ` (4.3.5 vs 6.1.1)
 - **Mâu thuẫn:**

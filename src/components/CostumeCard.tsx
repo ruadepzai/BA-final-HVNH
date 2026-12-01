@@ -18,7 +18,6 @@ export function CostumeCard({ item, onClick }: CostumeCardProps) {
       hoverable={Boolean(onClick)}
       onClick={onClick ? () => onClick(item) : undefined}
       style={{
-        opacity: isOutOfStock ? 0.55 : 1,
         overflow: 'hidden',
       }}
       styles={{ body: { padding: token.padding } }}
