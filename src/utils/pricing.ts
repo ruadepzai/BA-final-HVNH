@@ -24,6 +24,8 @@ export interface OrderPricingBreakdown {
 export const OPENING_HOUR_MINUTES = 8 * 60 + 30; // 08:30
 export const CLOSING_HOUR_MINUTES = 20 * 60 + 30; // 20:30
 export const MAX_RENTAL_DAYS = 7;
+// TODO(open-question): Giới hạn đặt trước tối đa 90 ngày do người dùng chốt tạm, chưa có trong /docs (docs/OPEN_QUESTIONS.md mục 33).
+export const MAX_ADVANCE_BOOKING_DAYS = 90;
 export const HOLD_DURATION_HOURS = 3;
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -153,10 +155,13 @@ export function validateRentalDateTimeRange(
   } else {
     const pickup = dayjs(pickupIso);
     const minAllowed = options.allowCurrentMinute ? now.subtract(2, 'minute') : now;
+    const maxAdvanceDay = now.startOf('day').add(MAX_ADVANCE_BOOKING_DAYS, 'day');
     if (!pickup.isValid()) {
       errors.expectedPickupAt = MESSAGES.validation.invalidDate;
     } else if (pickup.isBefore(minAllowed)) {
       errors.expectedPickupAt = MESSAGES.orders.validation.pickupBeforeNow;
+    } else if (pickup.startOf('day').isAfter(maxAdvanceDay, 'day')) {
+      errors.expectedPickupAt = MESSAGES.orders.validation.pickupExceedMaxAdvanceDays;
     } else if (!isWithinStoreHours(pickup)) {
       errors.expectedPickupAt = MESSAGES.orders.validation.pickupOutsideHours;
     }

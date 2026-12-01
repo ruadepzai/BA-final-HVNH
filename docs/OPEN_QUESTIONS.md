@@ -224,3 +224,8 @@ Các vị trí dùng giá trị tạm trong mã nguồn đều được đánh d
 - **Giả định chờ KH xác nhận:** `docs/06` (R9, R12) và `docs/AC-1.1,7.1.docx` (AC-7.1.1-05, AC-7.1.2-04, ĐX-22, ĐX-26) ghi mốc nhắc nhận trước 1 ngày (24 giờ) và giờ tổng hợp 08:30 hằng ngày đều là giả định.
 - **Giá trị tạm thời đang dùng:** Mốc 24 giờ cho `TB-K4` và tổng hợp theo ngày hiện tại cho `TB-N3` trong `src/services/notificationService.ts`.
 - **Cần BA/KH xác nhận:** Chốt mốc thời gian nhắc nhận và khung giờ tổng hợp hằng ngày cho Kho.
+
+## 33. Giới hạn đặt trước tối đa cho "Thời điểm nhận" (90 ngày)
+- **Thiếu quy tắc trong `/docs`:** `docs/AC-4.1,4.3.docx` (4.1.5, 4.3.1) mới chốt `Thời điểm nhận ≥ hiện tại` và `thời gian thuê tối đa 7 ngày`, chưa có giới hạn số ngày đặt trước tối đa.
+- **Giá trị tạm thời đang dùng (do người dùng chốt):** Giới hạn đặt trước tối đa **90 ngày** tính từ hôm nay (khóa năm/tháng/ngày vượt quá trên `RentalDateTimePicker` và validate trong `src/utils/pricing.ts`).
+- **Cần BA/KH xác nhận:** Bổ sung giới hạn đặt trước tối đa (30 / 60 / 90 ngày) và câu thông báo lỗi tương ứng vào `AC-4.1.5` & `AC-4.3.1`.

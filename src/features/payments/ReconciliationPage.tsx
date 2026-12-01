@@ -2,12 +2,9 @@ import {
   Alert,
   Breadcrumb,
   Button,
-  Calendar,
   Card,
   Flex,
   Image,
-  Input,
-  Popover,
   Select,
   Space,
   Switch,
@@ -16,9 +13,8 @@ import {
   theme,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { CalendarOutlined } from '@ant-design/icons';
 import { useCallback, useEffect, useState } from 'react';
-import { DataTable, SearchInput } from '@/components';
+import { DataTable, SearchInput, StepDateInput } from '@/components';
 import { MESSAGES } from '@/constants/messages';
 import { useAuth } from '@/contexts/useAuth';
 import { ServiceError } from '@/services/delay';
@@ -30,11 +26,7 @@ import type {
   ReconciliationTransaction,
   ReconciliationTransactionStatus,
 } from '@/types/payment';
-import {
-  DATE_DISPLAY_FORMAT,
-  formatDateTime,
-  parseStrictVietnameseDate,
-} from '@/utils/date';
+import { formatDateTime, parseStrictVietnameseDate } from '@/utils/date';
 import { formatVndNumber } from '@/utils/string';
 import { MAX_SEARCH_KEYWORD_LENGTH } from '@/utils/validation';
 import { ReconcileTransactionModal } from './ReconcileTransactionModal';
@@ -61,7 +53,6 @@ export default function ReconciliationPage() {
   );
   const [dateInput, setDateInput] = useState('');
   const [dateError, setDateError] = useState<string | null>(null);
-  const [datePopoverOpen, setDatePopoverOpen] = useState(false);
 
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [appliedStatus, setAppliedStatus] = useState<
@@ -259,8 +250,6 @@ export default function ReconciliationPage() {
     totalInSystem > 0 &&
     (appliedKeyword.trim() !== '' || appliedStatus !== 'ALL' || appliedDate !== '');
 
-  const parsedDateValue = parseStrictVietnameseDate(dateInput) ?? undefined;
-
   return (
     <Flex vertical gap={token.padding}>
       <Breadcrumb
@@ -350,58 +339,15 @@ export default function ReconciliationPage() {
             />
           </div>
 
-          <div style={{ width: 185 }}>
-            <Typography.Text
-              type="secondary"
-              style={{ display: 'block', fontSize: token.fontSizeSM, marginBottom: 4 }}
-            >
-              Ngày giao dịch
-            </Typography.Text>
-            <Input
-              value={dateInput}
-              onChange={(e) => {
-                setDateInput(e.target.value);
-                setDateError(null);
-              }}
-              placeholder="dd/mm/yyyy"
-              allowClear
-              status={dateError ? 'error' : undefined}
-              suffix={
-                <Popover
-                  open={datePopoverOpen}
-                  onOpenChange={setDatePopoverOpen}
-                  trigger="click"
-                  placement="bottomLeft"
-                  content={
-                    <div style={{ width: 300 }}>
-                      <Calendar
-                        fullscreen={false}
-                        value={parsedDateValue}
-                        onSelect={(d) => {
-                          setDateInput(d.format(DATE_DISPLAY_FORMAT));
-                          setDateError(null);
-                          setDatePopoverOpen(false);
-                        }}
-                      />
-                    </div>
-                  }
-                >
-                  <CalendarOutlined
-                    style={{ color: token.colorTextSecondary, cursor: 'pointer' }}
-                    aria-label="Chọn ngày giao dịch"
-                  />
-                </Popover>
-              }
-            />
-            {dateError && (
-              <Typography.Text
-                type="danger"
-                style={{ display: 'block', marginTop: 4, fontSize: token.fontSizeSM }}
-              >
-                {dateError}
-              </Typography.Text>
-            )}
-          </div>
+          <StepDateInput
+            label="Ngày giao dịch"
+            value={dateInput}
+            error={dateError}
+            onChange={(val) => {
+              setDateInput(val);
+              setDateError(null);
+            }}
+          />
 
           <div style={{ paddingTop: 22 }}>
             <Button type="primary" onClick={handleSearch}>

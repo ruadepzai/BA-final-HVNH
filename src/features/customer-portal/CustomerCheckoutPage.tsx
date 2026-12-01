@@ -28,6 +28,8 @@ import {
 import { ServiceError } from '@/services/delay';
 import type { PickupMethod } from '@/types/handover';
 import {
+  MAX_ADVANCE_BOOKING_DAYS,
+  MAX_RENTAL_DAYS,
   calculateOrderPricing,
   calculateRentalDays,
   validateRentalDateTimeRange,
@@ -245,6 +247,7 @@ export default function CustomerCheckoutPage() {
                     <RentalDateTimePicker
                       value={expectedReturnAt}
                       minDateIso={expectedPickupAt}
+                      maxAdvanceDays={MAX_ADVANCE_BOOKING_DAYS + MAX_RENTAL_DAYS}
                       error={fieldErrors.expectedReturnAt}
                       onChange={(iso) => {
                         setExpectedReturnAt(iso);

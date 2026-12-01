@@ -534,6 +534,9 @@ export const MESSAGES = {
     validation: {
       pickupBeforeNow:
         'Thời điểm nhận không được trước thời điểm hiện tại, vui lòng chọn lại.',
+      // TODO(open-question): Giới hạn đặt trước tối đa 90 ngày chưa có trong AC-4.1.5/4.3.1 (docs/OPEN_QUESTIONS.md mục 33).
+      pickupExceedMaxAdvanceDays:
+        'Thời điểm nhận không được đặt trước quá 90 ngày, vui lòng chọn lại.',
       pickupOutsideHours:
         'Thời điểm nhận phải trong giờ mở cửa (8h30 đến 20h30).',
       returnOutsideHours:

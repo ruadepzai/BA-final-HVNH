@@ -42,6 +42,8 @@ import {
 import type { CustomerProfile } from '@/types/customer';
 import type { PickupMethod } from '@/types/handover';
 import {
+  MAX_ADVANCE_BOOKING_DAYS,
+  MAX_RENTAL_DAYS,
   calculateOrderPricing,
   calculateRentalDays,
   getNearestValidStoreSlotIso,
@@ -780,6 +782,7 @@ export default function OrderCreatePage() {
                       </Typography.Text>
                       <RentalDateTimePicker
                         value={expectedPickupAt}
+                        allowCurrentMinute={orderMode === 'COUNTER_DIRECT'}
                         error={step2Errors.expectedPickupAt}
                         onChange={(iso) => {
                           setExpectedPickupAt(iso);
@@ -799,6 +802,7 @@ export default function OrderCreatePage() {
                       <RentalDateTimePicker
                         value={expectedReturnAt}
                         minDateIso={expectedPickupAt}
+                        maxAdvanceDays={MAX_ADVANCE_BOOKING_DAYS + MAX_RENTAL_DAYS}
                         error={step2Errors.expectedReturnAt}
                         onChange={(iso) => {
                           setExpectedReturnAt(iso);

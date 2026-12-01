@@ -1,11 +1,8 @@
 import {
   Badge,
   Button,
-  Calendar,
   Card,
   Flex,
-  Input,
-  Popover,
   Select,
   Space,
   Switch,
@@ -15,11 +12,10 @@ import {
   theme,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { CalendarOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { DataTable, SearchInput, StatusTag } from '@/components';
+import { DataTable, SearchInput, StatusTag, StepDateInput } from '@/components';
 import { MESSAGES } from '@/constants/messages';
 import { ORDER_STATUS_MAP } from '@/constants/orderStatus';
 import { useAuth } from '@/contexts/useAuth';
@@ -50,70 +46,6 @@ interface AppliedOrderFilter {
   toDate: string;
   pickupDateOnly?: string;
   returnDateOnly?: string;
-}
-
-interface FilterDateInputProps {
-  label: string;
-  value: string;
-  error: string | null;
-  onChange: (val: string) => void;
-}
-
-function FilterDateInput({ label, value, error, onChange }: FilterDateInputProps) {
-  const { token } = theme.useToken();
-  const [open, setOpen] = useState(false);
-  const parsed = parseStrictVietnameseDate(value) ?? undefined;
-
-  return (
-    <div style={{ width: 175 }}>
-      <Typography.Text
-        type="secondary"
-        style={{ display: 'block', fontSize: token.fontSizeSM, marginBottom: 4 }}
-      >
-        {label}
-      </Typography.Text>
-      <Input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="dd/mm/yyyy"
-        allowClear
-        status={error ? 'error' : undefined}
-        suffix={
-          <Popover
-            open={open}
-            onOpenChange={setOpen}
-            trigger="click"
-            placement="bottomLeft"
-            content={
-              <div style={{ width: 300 }}>
-                <Calendar
-                  fullscreen={false}
-                  value={parsed}
-                  onSelect={(d) => {
-                    onChange(d.format(DATE_DISPLAY_FORMAT));
-                    setOpen(false);
-                  }}
-                />
-              </div>
-            }
-          >
-            <CalendarOutlined
-              style={{ color: token.colorTextSecondary, cursor: 'pointer' }}
-              aria-label={`Chọn ${label}`}
-            />
-          </Popover>
-        }
-      />
-      {error && (
-        <Typography.Text
-          type="danger"
-          style={{ display: 'block', marginTop: 4, fontSize: token.fontSizeSM }}
-        >
-          {error}
-        </Typography.Text>
-      )}
-    </div>
-  );
 }
 
 const ENABLE_DEMO_CONTROLS = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
@@ -442,7 +374,7 @@ export default function OrderListPage() {
             />
           </div>
 
-          <FilterDateInput
+          <StepDateInput
             label={MESSAGES.auditLogs.fromDateLabel}
             value={fromDateInput}
             error={fromDateError}
@@ -452,7 +384,7 @@ export default function OrderListPage() {
             }}
           />
 
-          <FilterDateInput
+          <StepDateInput
             label={MESSAGES.auditLogs.toDateLabel}
             value={toDateInput}
             error={toDateError}

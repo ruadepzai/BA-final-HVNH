@@ -1,10 +1,7 @@
 import {
   Button,
-  Calendar,
   Card,
   Flex,
-  Input,
-  Popover,
   Select,
   Space,
   Switch,
@@ -13,9 +10,8 @@ import {
   theme,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { CalendarOutlined } from '@ant-design/icons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { DataTable } from '@/components';
+import { DataTable, StepDateInput } from '@/components';
 import { ALL_AUDIT_EVENT_TYPES, AUDIT_EVENT_LABELS } from '@/constants/auditEvents';
 import { MESSAGES } from '@/constants/messages';
 import { useAuth } from '@/contexts/useAuth';
@@ -28,7 +24,6 @@ import {
 import { ServiceError } from '@/services/delay';
 import type { AuditEventType, AuditLogEntry } from '@/types/auditLog';
 import {
-  DATE_DISPLAY_FORMAT,
   formatAuditTimestamp,
   getDefaultAuditDateRange,
   parseStrictVietnameseDate,
@@ -39,74 +34,6 @@ interface AppliedAuditFilter {
   toDate: string;
   actorId: string | 'ALL';
   eventType: AuditEventType | 'ALL';
-}
-
-interface DateInputFieldProps {
-  label: string;
-  value: string;
-  error: string | null;
-  onChange: (val: string) => void;
-}
-
-/**
- * Ô nhập ngày dd/mm/yyyy hỗ trợ cả gõ tay (kiểm thử validate sai định dạng/ngày không tồn tại theo AC 2.1.3 mục 4)
- * và chọn nhanh trên lịch.
- */
-function StrictDateInputField({ label, value, error, onChange }: DateInputFieldProps) {
-  const { token } = theme.useToken();
-  const [calendarOpen, setCalendarOpen] = useState(false);
-  const parsedValue = parseStrictVietnameseDate(value) ?? undefined;
-
-  return (
-    <div style={{ width: 185 }}>
-      <Typography.Text
-        type="secondary"
-        style={{ display: 'block', fontSize: token.fontSizeSM, marginBottom: 4 }}
-      >
-        {label}
-      </Typography.Text>
-      <Input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={MESSAGES.auditLogs.datePlaceholder}
-        allowClear
-        status={error ? 'error' : undefined}
-        suffix={
-          <Popover
-            open={calendarOpen}
-            onOpenChange={setCalendarOpen}
-            trigger="click"
-            placement="bottomLeft"
-            content={
-              <div style={{ width: 300 }}>
-                <Calendar
-                  fullscreen={false}
-                  value={parsedValue}
-                  onSelect={(date) => {
-                    onChange(date.format(DATE_DISPLAY_FORMAT));
-                    setCalendarOpen(false);
-                  }}
-                />
-              </div>
-            }
-          >
-            <CalendarOutlined
-              style={{ color: token.colorTextSecondary, cursor: 'pointer' }}
-              aria-label={`Chọn lịch ${label}`}
-            />
-          </Popover>
-        }
-      />
-      {error && (
-        <Typography.Text
-          type="danger"
-          style={{ display: 'block', marginTop: 4, fontSize: token.fontSizeSM }}
-        >
-          {error}
-        </Typography.Text>
-      )}
-    </div>
-  );
 }
 
 const ENABLE_DEMO_CONTROLS = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
@@ -323,7 +250,7 @@ export default function AuditLogListPage() {
       {/* Bộ lọc Nhật ký thao tác */}
       <Card styles={{ body: { padding: token.padding } }}>
         <Flex wrap gap={token.paddingSM} align="flex-start">
-          <StrictDateInputField
+          <StepDateInput
             label={MESSAGES.auditLogs.fromDateLabel}
             value={fromDateInput}
             error={fromDateError}
@@ -333,7 +260,7 @@ export default function AuditLogListPage() {
             }}
           />
 
-          <StrictDateInputField
+          <StepDateInput
             label={MESSAGES.auditLogs.toDateLabel}
             value={toDateInput}
             error={toDateError}
