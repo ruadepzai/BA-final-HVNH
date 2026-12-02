@@ -25,9 +25,9 @@ import { useNavigate } from 'react-router-dom';
 import {
   ErrorBanner,
   OrderPricingSummary,
-  QrDepositBox,
   RentalDateTimePicker,
 } from '@/components';
+import { getCostumeUnitLabel } from '@/constants/costumes';
 import { MESSAGES } from '@/constants/messages';
 import { useAuth } from '@/contexts/useAuth';
 import {
@@ -98,6 +98,8 @@ export default function OrderCreatePage() {
   ]);
   const [expectedPickupAt, setExpectedPickupAt] = useState<string | null>(null);
   const [expectedReturnAt, setExpectedReturnAt] = useState<string | null>(null);
+  const [pickupManualError, setPickupManualError] = useState<string | null>(null);
+  const [returnManualError, setReturnManualError] = useState<string | null>(null);
   const [pickupMethod, setPickupMethod] = useState<PickupMethod>('AT_STORE');
   const [receiverName, setReceiverName] = useState('');
   const [receiverPhone, setReceiverPhone] = useState('');
@@ -249,16 +251,41 @@ export default function OrderCreatePage() {
       });
   }, [lines]);
 
+  // Kiểm tra thời điểm nhận/trả ngay lập tức khi gõ tay hoặc đổi ô nhận làm ô trả sai
+  const liveTimeErrors = useMemo(() => {
+    const raw = validateRentalDateTimeRange(expectedPickupAt, expectedReturnAt, {
+      allowCurrentMinute: orderMode === 'COUNTER_DIRECT',
+    });
+    return {
+      expectedPickupAt: expectedPickupAt ? raw.expectedPickupAt : undefined,
+      expectedReturnAt: expectedReturnAt ? raw.expectedReturnAt : undefined,
+    };
+  }, [expectedPickupAt, expectedReturnAt, orderMode]);
+
+  const displayedPickupError =
+    pickupManualError ?? liveTimeErrors.expectedPickupAt ?? step2Errors.expectedPickupAt;
+  const displayedReturnError =
+    returnManualError ?? liveTimeErrors.expectedReturnAt ?? step2Errors.expectedReturnAt;
+
+  const isTimeRangeValid = Boolean(
+    expectedPickupAt &&
+      expectedReturnAt &&
+      !pickupManualError &&
+      !returnManualError &&
+      !liveTimeErrors.expectedPickupAt &&
+      !liveTimeErrors.expectedReturnAt,
+  );
+
   const rentalDays = useMemo(() => {
-    if (!expectedPickupAt || !expectedReturnAt) return 1;
+    if (!isTimeRangeValid || !expectedPickupAt || !expectedReturnAt) return 0;
     return calculateRentalDays(expectedPickupAt, expectedReturnAt);
-  }, [expectedPickupAt, expectedReturnAt]);
+  }, [isTimeRangeValid, expectedPickupAt, expectedReturnAt]);
 
   const pricing = useMemo(
     () =>
       calculateOrderPricing({
         items: validPricingLines,
-        rentalDays,
+        rentalDays: Math.max(1, rentalDays),
         orderType: orderMode,
         paidAmount: 0,
         status: orderMode === 'COUNTER_DIRECT' ? 'BOOKED' : 'PENDING_DEPOSIT',
@@ -298,8 +325,16 @@ export default function OrderCreatePage() {
     const timeErrs = validateRentalDateTimeRange(expectedPickupAt, expectedReturnAt, {
       allowCurrentMinute: orderMode === 'COUNTER_DIRECT',
     });
-    if (timeErrs.expectedPickupAt) errs.expectedPickupAt = timeErrs.expectedPickupAt;
-    if (timeErrs.expectedReturnAt) errs.expectedReturnAt = timeErrs.expectedReturnAt;
+    if (pickupManualError) {
+      errs.expectedPickupAt = pickupManualError;
+    } else if (timeErrs.expectedPickupAt) {
+      errs.expectedPickupAt = timeErrs.expectedPickupAt;
+    }
+    if (returnManualError) {
+      errs.expectedReturnAt = returnManualError;
+    } else if (timeErrs.expectedReturnAt) {
+      errs.expectedReturnAt = timeErrs.expectedReturnAt;
+    }
 
     if (validateStaffFullName(receiverName)) {
       errs.receiverName = MESSAGES.orders.validation.receiverNameInvalid;
@@ -692,10 +727,10 @@ export default function OrderCreatePage() {
                             <>
                               <div>
                                 <Typography.Text
-                                  type="secondary"
+                                  strong
                                   style={{ display: 'block', fontSize: token.fontSizeSM, marginBottom: 4 }}
                                 >
-                                  Chọn Size (Còn chọn được; Hết bị gạch ngang):
+                                  Size
                                 </Typography.Text>
                                 <Space wrap size={6}>
                                   {orderedSizes.map((sRow) => {
@@ -749,7 +784,8 @@ export default function OrderCreatePage() {
                                   />
                                   {selectedSizeRow && (
                                     <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-                                      (Còn {selectedSizeRow.available} bộ)
+                                      (Còn {selectedSizeRow.available}{' '}
+                                      {getCostumeUnitLabel(model.category, model.name)})
                                     </Typography.Text>
                                   )}
                                 </Space>
@@ -789,7 +825,8 @@ export default function OrderCreatePage() {
                       <RentalDateTimePicker
                         value={expectedPickupAt}
                         allowCurrentMinute={orderMode === 'COUNTER_DIRECT'}
-                        error={step2Errors.expectedPickupAt}
+                        error={displayedPickupError}
+                        onManualErrorChange={setPickupManualError}
                         onChange={(iso) => {
                           setExpectedPickupAt(iso);
                           setStep2Errors((prev) => {
@@ -809,7 +846,8 @@ export default function OrderCreatePage() {
                         value={expectedReturnAt}
                         minDateIso={expectedPickupAt}
                         maxAdvanceDays={MAX_ADVANCE_BOOKING_DAYS + MAX_RENTAL_DAYS}
-                        error={step2Errors.expectedReturnAt}
+                        error={displayedReturnError}
+                        onManualErrorChange={setReturnManualError}
                         onChange={(iso) => {
                           setExpectedReturnAt(iso);
                           setStep2Errors((prev) => {
@@ -906,17 +944,47 @@ export default function OrderCreatePage() {
           {/* Cột phải: Tóm tắt tiền + Khung Đặt trước (QR) hoặc Thanh toán tại quầy */}
           <Col xs={24} lg={9}>
             <Flex vertical gap={token.padding}>
-              <OrderPricingSummary pricing={pricing} orderType={orderMode} />
+              <OrderPricingSummary
+                pricing={pricing}
+                orderType={orderMode}
+                invalidTimeRange={!isTimeRangeValid}
+              />
 
               {orderMode === 'COUNTER_PREORDER' ? (
-                <QrDepositBox
-                  orderCode="DTxxxxxx (sinh sau khi tạo)"
-                  scheduleDeposit={
-                    expectedPickupAt && expectedReturnAt ? pricing.scheduleDeposit : 0
-                  }
-                  subtitle={MESSAGES.orders.create.preorderHoldDesc}
-                  pendingPlaceholder={MESSAGES.orders.create.qrPendingPlaceholder}
-                />
+                <Card size="small" title={MESSAGES.orders.qr.title}>
+                  <Flex vertical gap={token.paddingSM}>
+                    <Flex align="center" justify="space-between">
+                      <Typography.Text type="secondary">
+                        {MESSAGES.orders.qr.amountLabel}
+                      </Typography.Text>
+                      <Typography.Text
+                        strong
+                        style={{
+                          color:
+                            isTimeRangeValid && pricing.scheduleDeposit > 0
+                              ? token.colorPrimary
+                              : token.colorTextSecondary,
+                        }}
+                      >
+                        {isTimeRangeValid && pricing.scheduleDeposit > 0
+                          ? `${formatVndNumber(pricing.scheduleDeposit)} đ`
+                          : '—'}
+                      </Typography.Text>
+                    </Flex>
+                    <div
+                      style={{
+                        padding: `${token.paddingSM}px ${token.padding}px`,
+                        borderRadius: token.borderRadius,
+                        backgroundColor: token.colorBgLayout,
+                        textAlign: 'center',
+                      }}
+                    >
+                      <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
+                        {MESSAGES.orders.create.qrPendingPlaceholder}
+                      </Typography.Text>
+                    </div>
+                  </Flex>
+                </Card>
               ) : (
                 <Card size="small" title={MESSAGES.orders.create.directPayBoxTitle}>
                   <Flex vertical gap={token.paddingSM}>

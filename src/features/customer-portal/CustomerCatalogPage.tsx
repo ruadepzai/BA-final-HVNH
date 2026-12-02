@@ -9,8 +9,11 @@ import {
   SearchInput,
 } from '@/components';
 import {
+  ACCESSORY_SIZES,
+  ALL_ADMIN_COSTUME_CATEGORIES,
+  ALL_FILTER_SIZES,
+  CLOTHING_SIZES,
   COSTUME_CATEGORY_LABELS,
-  CUSTOMER_FILTER_SIZES,
   CUSTOMER_PRICE_RANGE_OPTIONS,
   type CustomerPriceRangeKey,
 } from '@/constants/costumes';
@@ -48,15 +51,15 @@ export default function CustomerCatalogPage() {
   const { token } = theme.useToken();
   const screens = Grid.useBreakpoint();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const rawCategory = searchParams.get('category');
   const categoryMenu: CustomerCatalogMenuKey =
-    rawCategory && VALID_CATEGORIES.has(rawCategory)
-      ? (rawCategory as CostumeCategory)
-      : 'ALL_CLOTHING';
-
-  const isAccessoryView = categoryMenu === 'ACCESSORY';
+    rawCategory === 'ALL_CLOTHING'
+      ? 'ALL_CLOTHING'
+      : rawCategory && VALID_CATEGORIES.has(rawCategory)
+        ? (rawCategory as CostumeCategory)
+        : 'ALL';
 
   const [keywordInput, setKeywordInput] = useState('');
   const [keywordError, setKeywordError] = useState<string | null>(null);
@@ -77,16 +80,14 @@ export default function CustomerCatalogPage() {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // AC 4.1.3 AC3.4: Khi đổi loại ở menu "Danh sách mẫu", đưa bộ lọc về "Tất cả" và về trang 1
+  // Đổi Loại → ô Size tự về "Tất cả size", về trang 1 và danh sách cập nhật ngay không chờ bấm Tìm kiếm
   useEffect(() => {
     setSizeInput('ALL');
-    setPriceRangeInput('ALL');
     setKeywordError(null);
     setPage(1);
     setAppliedFilter((prev) => ({
-      keyword: prev.keyword,
+      ...prev,
       size: 'ALL',
-      priceRange: 'ALL',
     }));
   }, [categoryMenu]);
 
@@ -133,9 +134,20 @@ export default function CustomerCatalogPage() {
     setPage(1);
     setAppliedFilter({
       keyword: keywordInput,
-      size: isAccessoryView ? 'ALL' : sizeInput,
-      priceRange: isAccessoryView ? 'ALL' : priceRangeInput,
+      size: sizeInput,
+      priceRange: priceRangeInput,
     });
+  };
+
+  const handleCategoryChange = (nextCategory: CustomerCatalogMenuKey) => {
+    setSizeInput('ALL');
+    setPage(1);
+    setAppliedFilter((prev) => ({ ...prev, size: 'ALL' }));
+    if (nextCategory === 'ALL') {
+      setSearchParams({});
+    } else {
+      setSearchParams({ category: nextCategory });
+    }
   };
 
   const handleKeywordChange = (value: string) => {
@@ -152,6 +164,7 @@ export default function CustomerCatalogPage() {
   };
 
   const hasActiveFilters =
+    categoryMenu !== 'ALL' ||
     keywordInput.trim() !== '' ||
     appliedFilter.keyword !== '' ||
     sizeInput !== 'ALL' ||
@@ -168,20 +181,42 @@ export default function CustomerCatalogPage() {
       size: 'ALL',
       priceRange: 'ALL',
     });
+    if (categoryMenu !== 'ALL') {
+      setSearchParams({});
+    }
   };
 
   const categoryTitleName =
-    categoryMenu === 'ALL_CLOTHING'
-      ? MESSAGES.customerPortal.allClothingLabel
-      : COSTUME_CATEGORY_LABELS[categoryMenu];
+    categoryMenu === 'ALL'
+      ? MESSAGES.costumes.allCategories
+      : categoryMenu === 'ALL_CLOTHING'
+        ? MESSAGES.customerPortal.allClothingLabel
+        : COSTUME_CATEGORY_LABELS[categoryMenu];
 
-  const sizeOptions = useMemo(
+  const categoryOptions = useMemo(
     () => [
-      { value: 'ALL', label: MESSAGES.costumes.allSizes },
-      ...CUSTOMER_FILTER_SIZES.map((s) => ({ value: s, label: s })),
+      { value: 'ALL' as const, label: MESSAGES.costumes.allCategories },
+      ...ALL_ADMIN_COSTUME_CATEGORIES.map((cat) => ({
+        value: cat,
+        label: COSTUME_CATEGORY_LABELS[cat],
+      })),
     ],
     [],
   );
+
+  // Bảng Size hiển thị tương ứng theo Loại đang chọn (chỉ hiện đúng nhóm size hợp lệ)
+  const sizeOptions = useMemo(() => {
+    const allowedList =
+      categoryMenu === 'ALL'
+        ? ALL_FILTER_SIZES
+        : categoryMenu === 'ACCESSORY'
+          ? ACCESSORY_SIZES
+          : CLOTHING_SIZES;
+    return [
+      { value: 'ALL', label: MESSAGES.costumes.allSizes },
+      ...allowedList.map((s) => ({ value: s, label: s })),
+    ];
+  }, [categoryMenu]);
 
   const gridColumns = screens.xl ? 5 : screens.lg ? 4 : screens.sm ? 2 : 1;
 
@@ -208,32 +243,34 @@ export default function CustomerCatalogPage() {
             style={{ flex: '1 1 260px', maxWidth: 420 }}
           />
 
-          {/* AC 4.1.3 AC3.5: Ẩn bộ lọc Size và Giá thuê khi xem mục Phụ kiện */}
-          {!isAccessoryView && (
-            <>
-              <Select
-                value={sizeInput}
-                options={sizeOptions}
-                onChange={(val) => {
-                  setSizeInput(val);
-                  setPage(1);
-                  setAppliedFilter((prev) => ({ ...prev, size: val }));
-                }}
-                style={{ width: 155 }}
-              />
+          <Select<CustomerCatalogMenuKey>
+            value={categoryMenu === 'ALL_CLOTHING' ? 'ALL' : categoryMenu}
+            options={categoryOptions}
+            onChange={(val) => handleCategoryChange(val)}
+            style={{ width: 185 }}
+          />
 
-              <Select
-                value={priceRangeInput}
-                options={CUSTOMER_PRICE_RANGE_OPTIONS}
-                onChange={(val) => {
-                  setPriceRangeInput(val);
-                  setPage(1);
-                  setAppliedFilter((prev) => ({ ...prev, priceRange: val }));
-                }}
-                style={{ width: 215 }}
-              />
-            </>
-          )}
+          <Select
+            value={sizeInput}
+            options={sizeOptions}
+            onChange={(val) => {
+              setSizeInput(val);
+              setPage(1);
+              setAppliedFilter((prev) => ({ ...prev, size: val }));
+            }}
+            style={{ width: 155 }}
+          />
+
+          <Select
+            value={priceRangeInput}
+            options={CUSTOMER_PRICE_RANGE_OPTIONS}
+            onChange={(val) => {
+              setPriceRangeInput(val);
+              setPage(1);
+              setAppliedFilter((prev) => ({ ...prev, priceRange: val }));
+            }}
+            style={{ width: 215 }}
+          />
 
           <Button type="primary" onClick={handleSearch}>
             {MESSAGES.common.search}

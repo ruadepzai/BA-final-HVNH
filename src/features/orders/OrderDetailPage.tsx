@@ -6,7 +6,6 @@ import {
   Col,
   Descriptions,
   Flex,
-  Image,
   Row,
   Space,
   Spin,
@@ -26,21 +25,18 @@ import {
   QrDepositBox,
   StatusTag,
 } from '@/components';
-import { AUDIT_EVENT_LABELS } from '@/constants/auditEvents';
 import { MESSAGES } from '@/constants/messages';
 import { useAuth } from '@/contexts/useAuth';
 import { ReconcileTransactionModal } from '@/features/payments/ReconcileTransactionModal';
 import { RecordPaymentModal } from '@/features/payments/RecordPaymentModal';
 import { isSalesCancelApprover } from '@/services/cancelApprovalService';
 import { getInternalOrderDetail } from '@/services/orderService';
-import type { AuditLogEntry } from '@/types/auditLog';
 import type { OrderCostumeLine, RentalOrderRecord } from '@/types/handover';
 import type {
   CancelRequestRecord,
-  PaymentRecord,
   ReconciliationTransaction,
 } from '@/types/payment';
-import { formatAuditTimestamp, formatDateTime } from '@/utils/date';
+import { formatDateTime } from '@/utils/date';
 import { formatPricePerDay, formatVndNumber } from '@/utils/string';
 import { CancelRequestDetailModal } from './CancelRequestDetailModal';
 import { PrintableRentalSlip } from './PrintableRentalSlip';
@@ -68,8 +64,6 @@ export default function OrderDetailPage() {
   const canPrintSlip = hasStaffPermission('PRINT_RENTAL_SLIP');
 
   const [order, setOrder] = useState<RentalOrderRecord | null>(null);
-  const [history, setHistory] = useState<AuditLogEntry[]>([]);
-  const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [latestCancelRequest, setLatestCancelRequest] =
     useState<CancelRequestRecord | null>(null);
   const [latestReconciliation, setLatestReconciliation] =
@@ -93,8 +87,6 @@ export default function OrderDetailPage() {
     try {
       const res = await getInternalOrderDetail(staffUser.id, id);
       setOrder(res.order);
-      setHistory(res.history);
-      setPayments(res.payments);
       setLatestCancelRequest(res.latestCancelRequest);
       setLatestReconciliation(res.latestReconciliation);
     } catch (err) {
@@ -233,73 +225,6 @@ export default function OrderDetailPage() {
     },
   ];
 
-  const paymentColumns: ColumnsType<PaymentRecord> = [
-    {
-      title: 'Thời gian',
-      dataIndex: 'collectedAt',
-      key: 'collectedAt',
-      width: 145,
-      render: (iso: string) => formatDateTime(iso),
-    },
-    {
-      title: 'Số tiền',
-      dataIndex: 'amount',
-      key: 'amount',
-      width: 130,
-      align: 'right',
-      render: (val: number) => (
-        <Typography.Text strong>{formatVndNumber(val)} đ</Typography.Text>
-      ),
-    },
-    {
-      title: 'Hình thức',
-      dataIndex: 'method',
-      key: 'method',
-      width: 120,
-      render: (method: PaymentRecord['method']) => (
-        <Tag style={{ marginInlineEnd: 0 }}>{MESSAGES.payments.methodLabels[method]}</Tag>
-      ),
-    },
-    {
-      title: 'Người thu',
-      key: 'collector',
-      render: (_, record) =>
-        `${record.collectedByStaffName} (${record.collectedByStaffCode})`,
-    },
-  ];
-
-  const historyColumns: ColumnsType<AuditLogEntry> = [
-    {
-      title: MESSAGES.auditLogs.columns.timestamp,
-      dataIndex: 'timestamp',
-      key: 'timestamp',
-      width: 160,
-      render: (iso: string) => formatAuditTimestamp(iso),
-    },
-    {
-      title: 'Người thao tác',
-      key: 'actor',
-      width: 190,
-      render: (_, record) => `${record.actorName} (${record.actorCode})`,
-    },
-    {
-      title: 'Thao tác',
-      dataIndex: 'eventType',
-      key: 'eventType',
-      width: 185,
-      render: (evt: AuditLogEntry['eventType']) => (
-        <Tag style={{ marginInlineEnd: 0 }}>{AUDIT_EVENT_LABELS[evt]}</Tag>
-      ),
-    },
-    {
-      title: MESSAGES.auditLogs.columns.content,
-      dataIndex: 'content',
-      key: 'content',
-    },
-  ];
-
-  const transferContent = `${MESSAGES.orders.qr.transferContentPrefix} ${order.orderCode}`;
-
   return (
     <>
       <Flex vertical gap={token.padding} className="no-print">
@@ -422,12 +347,6 @@ export default function OrderDetailPage() {
             )}
           </Space>
         </Flex>
-
-        {showRecordPaymentButton && isPaidInFull && (
-          <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-            {MESSAGES.payments.noRemainingReason}
-          </Typography.Text>
-        )}
 
         {/* Khối điều kiện giao cho Nhân viên Kho (SCR-5.1.1-03) */}
         {showHandoverConditionBlock && (
@@ -650,30 +569,10 @@ export default function OrderDetailPage() {
                   size="small"
                 />
               </Card>
-
-              <Card size="small" title={MESSAGES.payments.paymentHistoryTitle}>
-                <DataTable<PaymentRecord>
-                  rowKey="id"
-                  columns={paymentColumns}
-                  dataSource={payments}
-                  size="small"
-                  emptyMessage={MESSAGES.payments.paymentHistoryEmpty}
-                />
-              </Card>
-
-              <Card size="small" title={MESSAGES.orders.detail.historyBlockTitle}>
-                <DataTable<AuditLogEntry>
-                  rowKey="id"
-                  columns={historyColumns}
-                  dataSource={history}
-                  size="small"
-                  emptyMessage={MESSAGES.orders.detail.emptyHistory}
-                />
-              </Card>
             </Flex>
           </Col>
 
-          {/* Cột phải: Khối Thanh toán + Bill chuyển khoản (4.2.4) + QR đặt trước tại quầy */}
+          {/* Cột phải: Khối Thanh toán + QR đặt trước tại quầy (bỏ khối ảnh bill ở 4.3.5 với mọi vai trò) */}
           <Col xs={24} lg={9}>
             <Flex vertical gap={token.padding}>
               <OrderPricingSummary
@@ -693,46 +592,16 @@ export default function OrderDetailPage() {
                 }}
               />
 
-              {/* Khối bill chuyển khoản (SCR-4.2.4-04 — chỉ hiện khi đơn đã có bill) */}
-              {order.billImageUrl && (
-                <Card size="small" title={MESSAGES.deposit.billBlockTitle}>
-                  <Flex vertical gap={token.paddingSM}>
-                    <Image
-                      src={order.billImageUrl}
-                      alt={`Bill ${order.orderCode}`}
-                      width="100%"
-                      style={{
-                        maxHeight: 240,
-                        objectFit: 'contain',
-                        borderRadius: token.borderRadius,
-                        border: `1px solid ${token.colorBorder}`,
-                      }}
-                    />
-                    <Descriptions column={1} size="small" bordered>
-                      {order.billUploadedAt && (
-                        <Descriptions.Item label={MESSAGES.deposit.billUploadedAtLabel}>
-                          {formatDateTime(order.billUploadedAt)}
-                        </Descriptions.Item>
-                      )}
-                      <Descriptions.Item label={MESSAGES.deposit.billRequiredDepositLabel}>
-                        <Typography.Text strong>
-                          {formatVndNumber(order.scheduleDeposit)} đ
-                        </Typography.Text>
-                      </Descriptions.Item>
-                      <Descriptions.Item label={MESSAGES.deposit.billTransferContentLabel}>
-                        <Typography.Text strong>{transferContent}</Typography.Text>
-                      </Descriptions.Item>
-                    </Descriptions>
-                  </Flex>
-                </Card>
-              )}
-
               {order.status === 'PENDING_DEPOSIT' &&
                 order.orderType === 'COUNTER_PREORDER' && (
                   <QrDepositBox
                     orderCode={order.orderCode}
                     scheduleDeposit={order.scheduleDeposit}
-                    subtitle={MESSAGES.orders.create.preorderHoldDesc}
+                    subtitle={
+                      order.holdExpiresAt
+                        ? `${MESSAGES.orders.create.preorderHoldDesc} (Hạn giữ chỗ: ${formatDateTime(order.holdExpiresAt)})`
+                        : MESSAGES.orders.create.preorderHoldDesc
+                    }
                   />
                 )}
             </Flex>

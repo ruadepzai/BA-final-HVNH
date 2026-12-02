@@ -51,19 +51,18 @@ export function CustomerHeader() {
 
   const navigateToCategory = (categoryKey: CustomerCatalogMenuKey) => {
     setMobileMenuOpen(false);
-    if (categoryKey === 'ALL_CLOTHING') {
+    if (categoryKey === 'ALL') {
       navigate('/');
     } else {
       navigate(`/?category=${categoryKey}`);
     }
   };
 
-  // Wireframe 4.1.1 mục 1: 7 mục = Tất cả trang phục + 5 loại + vạch ngăn + Phụ kiện
   const catalogMenuItems: MenuProps['items'] = [
     {
-      key: 'ALL_CLOTHING',
-      label: MESSAGES.customerPortal.allClothingLabel,
-      onClick: () => navigateToCategory('ALL_CLOTHING'),
+      key: 'ALL',
+      label: MESSAGES.costumes.allCategories,
+      onClick: () => navigateToCategory('ALL'),
     },
     ...ALL_COSTUME_CATEGORIES.map((cat) => ({
       key: cat,
@@ -153,7 +152,7 @@ export function CustomerHeader() {
             <Dropdown menu={{ items: catalogMenuItems }} trigger={['hover', 'click']}>
               <Button
                 type="text"
-                onClick={() => navigateToCategory('ALL_CLOTHING')}
+                onClick={() => navigateToCategory('ALL')}
                 style={{
                   fontWeight: isCatalogActive ? 600 : 500,
                   color: isCatalogActive ? token.colorPrimary : token.colorText,
@@ -267,8 +266,8 @@ export function CustomerHeader() {
           <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
             {MESSAGES.customerPortal.menuCatalog}
           </Typography.Text>
-          <Button block onClick={() => navigateToCategory('ALL_CLOTHING')}>
-            {MESSAGES.customerPortal.allClothingLabel}
+          <Button block onClick={() => navigateToCategory('ALL')}>
+            {MESSAGES.costumes.allCategories}
           </Button>
           {ALL_COSTUME_CATEGORIES.map((cat) => (
             <Button key={cat} block type="text" onClick={() => navigateToCategory(cat)}>

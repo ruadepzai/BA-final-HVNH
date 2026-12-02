@@ -9,10 +9,10 @@ export interface PrintableRentalSlipProps {
 }
 
 /**
- * 4.3.6 – Mẫu in khổ A4 "PHIẾU THUÊ VÀ GIAO NHẬN TRANG PHỤC":
- * - Phần A: Điền sẵn mã đơn, ngày lập, khách hàng, địa chỉ/hình thức nhận, thời điểm nhận/trả, bảng trang phục, khối tiền.
- * - Phần B: Xác nhận giao (điền sẵn danh sách trang phục và hình thức giao; để trống SL thực giao, tình trạng, giờ, chữ ký).
- * - Phần C: Xác nhận nhận lại (điền sẵn danh sách trang phục và SL phải trả; để trống tình trạng 4 mức, kết quả, chữ ký).
+ * 4.3.6 – Mẫu in khổ A4 "PHIẾU THUÊ VÀ GIAO NHẬN TRANG PHỤC" bám sát biểu mẫu Figma:
+ * - Phần A: Thông tin khách hàng và đơn thuê + bảng trang phục/phụ kiện + bảng tiền 4 cột + ghi chú.
+ * - Phần B: Xác nhận giao trang phục (không ghi số CCCD).
+ * - Phần C: Xác nhận nhận lại trang phục (không đặt ô tích ở tiêu đề; ô tích chọn nằm trong từng dòng sản phẩm).
  * Ẩn trên màn hình, chỉ hiển thị khi gọi window.print() (CSS @media print trong src/index.css).
  */
 export function PrintableRentalSlip({ order }: PrintableRentalSlipProps) {
@@ -20,79 +20,83 @@ export function PrintableRentalSlip({ order }: PrintableRentalSlipProps) {
   const rentalAfterDiscount = order.rentalSubtotal - order.discount;
   const printDate = dayjs().format(DATE_DISPLAY_FORMAT);
 
+  const dottedLineStyle = {
+    display: 'inline-block',
+    borderBottom: '1px dotted currentColor',
+    minWidth: 160,
+    height: '1em',
+    verticalAlign: 'baseline',
+  } as const;
+
   return (
     <div className="print-only-slip">
-      {/* Tiêu đề & Mã đơn */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          marginBottom: 8,
-        }}
-      >
-        <div>
-          <div style={{ fontWeight: 700, fontSize: 15 }}>{MESSAGES.brand.name}</div>
-          <div>
-            {MESSAGES.brand.address} · ĐT: {MESSAGES.brand.hotline}
-          </div>
+      {/* Tiêu đề căn giữa đúng mẫu Figma */}
+      <div style={{ textAlign: 'center', marginBottom: 10 }}>
+        <div
+          style={{
+            fontWeight: 700,
+            fontSize: 13,
+            textTransform: 'uppercase',
+            letterSpacing: '0.03em',
+          }}
+        >
+          {MESSAGES.brand.name}
         </div>
-        <div style={{ textAlign: 'right' }}>
-          <div>
-            <strong>Mã phiếu / Mã đơn:</strong> {order.orderCode}
-          </div>
-          <div>
-            <strong>Ngày lập:</strong> {printDate}
-          </div>
+        <h2
+          style={{
+            fontSize: 15,
+            fontWeight: 700,
+            margin: '3px 0 4px',
+            textTransform: 'uppercase',
+          }}
+        >
+          PHIẾU THUÊ VÀ GIAO NHẬN TRANG PHỤC
+        </h2>
+        <div style={{ fontSize: 11 }}>
+          Mã phiếu/đơn thuê: <strong>{order.orderCode}</strong>
+          <span style={{ display: 'inline-block', width: 28 }} />
+          Ngày lập: <strong>{printDate}</strong>
         </div>
       </div>
 
-      <h2
-        style={{
-          textAlign: 'center',
-          fontSize: 16,
-          margin: '6px 0 10px',
-          textTransform: 'uppercase',
-        }}
-      >
-        PHIẾU THUÊ VÀ GIAO NHẬN TRANG PHỤC
-      </h2>
-
-      {/* PHẦN A: THÔNG TIN KHÁCH HÀNG, ĐƠN THUÊ VÀ THANH TOÁN */}
-      <div style={{ fontWeight: 700, marginBottom: 4 }}>
-        PHẦN A. THÔNG TIN ĐƠN THUÊ VÀ THANH TOÁN
+      {/* A. THÔNG TIN KHÁCH HÀNG VÀ ĐƠN THUÊ */}
+      <div style={{ fontWeight: 700, marginBottom: 4, textTransform: 'uppercase' }}>
+        A. THÔNG TIN KHÁCH HÀNG VÀ ĐƠN THUÊ
       </div>
       <table>
         <tbody>
           <tr>
-            <td style={{ width: '50%' }}>
-              <strong>Khách hàng:</strong> {order.customerName} ({order.customerCode})
+            <td style={{ width: '18%' }}>Họ và tên khách</td>
+            <td style={{ width: '34%' }}>
+              <strong>{order.customerName}</strong>
             </td>
-            <td style={{ width: '50%' }}>
-              <strong>Số điện thoại:</strong> {order.customerPhone}
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <strong>Người nhận:</strong> {order.receiverName} ({order.receiverPhone})
-            </td>
-            <td>
-              <strong>Hình thức nhận:</strong>{' '}
-              {isAtStore ? '☑ Tại cửa hàng   ☐ Giao ship' : '☐ Tại cửa hàng   ☑ Giao ship'}
+            <td style={{ width: '16%' }}>Số điện thoại</td>
+            <td style={{ width: '32%' }}>
+              <strong>{order.customerPhone}</strong>
             </td>
           </tr>
           <tr>
-            <td colSpan={2}>
-              <strong>Địa chỉ nhận:</strong>{' '}
-              {isAtStore ? 'Nhận tại cửa hàng' : order.deliveryAddress ?? '—'}
+            <td>Địa chỉ nhận</td>
+            <td>
+              <strong>
+                {isAtStore ? 'Tại cửa hàng' : (order.deliveryAddress ?? '—')}
+              </strong>
+            </td>
+            <td>Hình thức nhận</td>
+            <td>
+              {isAtStore
+                ? '☑ Tại cửa hàng   ☐ Giao ship'
+                : '☐ Tại cửa hàng   ☑ Giao ship'}
             </td>
           </tr>
           <tr>
+            <td>Ngày giờ nhận dự kiến</td>
             <td>
-              <strong>Ngày giờ nhận dự kiến:</strong> {formatDateTime(order.expectedPickupAt)}
+              <strong>{formatDateTime(order.expectedPickupAt)}</strong>
             </td>
+            <td>Ngày giờ trả dự kiến</td>
             <td>
-              <strong>Ngày giờ trả dự kiến:</strong> {formatDateTime(order.expectedReturnAt)}
+              <strong>{formatDateTime(order.expectedReturnAt)}</strong>
             </td>
           </tr>
         </tbody>
@@ -101,14 +105,12 @@ export function PrintableRentalSlip({ order }: PrintableRentalSlipProps) {
       <table>
         <thead>
           <tr>
-            <th style={{ width: 36, textAlign: 'center' }}>STT</th>
-            <th>Tên trang phục / phụ kiện</th>
-            <th style={{ width: 64, textAlign: 'center' }}>Size</th>
-            <th style={{ width: 46, textAlign: 'center' }}>SL</th>
-            <th style={{ width: 96, textAlign: 'right' }}>Đơn giá/ngày</th>
-            <th style={{ width: 104, textAlign: 'right' }}>
-              Thành tiền ({order.rentalDays} ngày)
-            </th>
+            <th style={{ width: 34, textAlign: 'center' }}>STT</th>
+            <th>Tên trang phục/phụ kiện</th>
+            <th style={{ width: 58, textAlign: 'center' }}>Size</th>
+            <th style={{ width: 42, textAlign: 'center' }}>SL</th>
+            <th style={{ width: 108, textAlign: 'right' }}>Đơn giá thuê</th>
+            <th style={{ width: 104, textAlign: 'right' }}>Thành tiền</th>
           </tr>
         </thead>
         <tbody>
@@ -120,7 +122,9 @@ export function PrintableRentalSlip({ order }: PrintableRentalSlipProps) {
               </td>
               <td style={{ textAlign: 'center' }}>{item.size}</td>
               <td style={{ textAlign: 'center' }}>{item.quantity}</td>
-              <td style={{ textAlign: 'right' }}>{formatVndNumber(item.unitPricePerDay)} đ</td>
+              <td style={{ textAlign: 'right' }}>
+                {formatVndNumber(item.unitPricePerDay)} đ/ngày
+              </td>
               <td style={{ textAlign: 'right' }}>
                 {formatVndNumber(item.unitPricePerDay * item.quantity * order.rentalDays)} đ
               </td>
@@ -130,149 +134,207 @@ export function PrintableRentalSlip({ order }: PrintableRentalSlipProps) {
       </table>
 
       <table>
+        <thead>
+          <tr>
+            <th style={{ width: '25%', textAlign: 'center' }}>Tổng tiền thuê</th>
+            <th style={{ width: '25%', textAlign: 'center' }}>
+              Tiền xác nhận đặt thuê đã thu
+            </th>
+            <th style={{ width: '25%', textAlign: 'center' }}>
+              Tiền cọc trang phục đi thuê
+            </th>
+            <th style={{ width: '25%', textAlign: 'center' }}>
+              Số tiền còn phải thanh toán
+            </th>
+          </tr>
+        </thead>
         <tbody>
           <tr>
-            <td style={{ width: '50%' }}>
-              <strong>Tổng tiền thuê{order.discount > 0 ? ' (sau chiết khấu)' : ''}:</strong>{' '}
+            <td style={{ textAlign: 'center', fontWeight: 700 }}>
               {formatVndNumber(rentalAfterDiscount)} đ
-              {order.discount > 0
-                ? ` (đã giảm ${formatVndNumber(order.discount)} đ)`
-                : ''}
             </td>
-            <td style={{ width: '50%' }}>
-              <strong>Tiền cọc trang phục (bảo đảm):</strong>{' '}
-              {formatVndNumber(order.securityDeposit)} đ
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <strong>Tiền xác nhận đặt thuê / Đã thu:</strong>{' '}
+            <td style={{ textAlign: 'center', fontWeight: 700 }}>
               {formatVndNumber(order.paidAmount)} đ
             </td>
-            <td>
-              <strong>Số tiền còn phải thanh toán:</strong>{' '}
-              {formatVndNumber(order.remainingAmount)} đ
+            <td style={{ textAlign: 'center', fontWeight: 700 }}>
+              {formatVndNumber(order.securityDeposit)} đ
             </td>
-          </tr>
-          <tr>
-            <td colSpan={2}>
-              <strong>Ghi chú:</strong>
-              <span style={{ display: 'inline-block', minWidth: 320 }} />
+            <td style={{ textAlign: 'center', fontWeight: 700 }}>
+              {formatVndNumber(order.remainingAmount)} đ
             </td>
           </tr>
         </tbody>
       </table>
 
-      {/* PHẦN B: XÁC NHẬN GIAO TRANG PHỤC (ĐIỀN TAY) */}
-      <div style={{ fontWeight: 700, marginTop: 10, marginBottom: 4 }}>
-        PHẦN B. XÁC NHẬN GIAO TRANG PHỤC (Điền tay khi bàn giao)
+      <div style={{ margin: '4px 0 10px' }}>
+        Ghi chú:{' '}
+        <span style={{ ...dottedLineStyle, width: 'calc(100% - 60px)' }} />
       </div>
-      <div style={{ marginBottom: 4 }}>
-        <strong>Hình thức giao:</strong>{' '}
-        {isAtStore
-          ? '☑ Khách nhận tại cửa hàng   ☐ Bàn giao đơn vị vận chuyển'
-          : '☐ Khách nhận tại cửa hàng   ☑ Bàn giao đơn vị vận chuyển'}
+
+      {/* B. XÁC NHẬN GIAO TRANG PHỤC (NHÂN VIÊN KHO/GIAO NHẬN) */}
+      <div style={{ fontWeight: 700, marginBottom: 4, textTransform: 'uppercase' }}>
+        B. XÁC NHẬN GIAO TRANG PHỤC (NHÂN VIÊN KHO/GIAO NHẬN)
       </div>
       <table>
         <thead>
           <tr>
             <th style={{ width: 34, textAlign: 'center' }}>STT</th>
-            <th>Tên trang phục / phụ kiện</th>
-            <th style={{ width: 52, textAlign: 'center' }}>Size</th>
-            <th style={{ width: 58, textAlign: 'center' }}>SL đặt</th>
-            <th style={{ width: 64, textAlign: 'center' }}>SL giao</th>
-            <th>Tình trạng lúc giao &amp; phụ kiện kèm</th>
+            <th>Tên trang phục/phụ kiện</th>
+            <th style={{ width: 88, textAlign: 'center' }}>SL thực giao</th>
+            <th style={{ width: '38%' }}>Tình trạng lúc giao / phụ kiện đi kèm</th>
           </tr>
         </thead>
         <tbody>
           {order.items.map((item, idx) => (
             <tr key={`b-${item.id}`}>
               <td style={{ textAlign: 'center' }}>{idx + 1}</td>
-              <td>{item.costumeName}</td>
-              <td style={{ textAlign: 'center' }}>{item.size}</td>
-              <td style={{ textAlign: 'center' }}>{item.quantity}</td>
+              <td>
+                {item.costumeName} ({item.costumeCode})
+              </td>
               <td />
               <td />
             </tr>
           ))}
         </tbody>
       </table>
-      <div style={{ marginBottom: 8 }}>
-        Ngày giờ giao thực tế: ...../...../.......... ......:...... &nbsp;|&nbsp; Số CCCD (nếu đối
-        chiếu): ....................................
+
+      <div style={{ marginBottom: 4 }}>
+        Ngày, giờ giao thực tế:{' '}
+        <span style={{ ...dottedLineStyle, minWidth: 220 }} />
+      </div>
+      <div style={{ marginBottom: 6 }}>
+        Hình thức:{' '}
+        {isAtStore
+          ? '☑ Khách nhận tại cửa hàng     ☐ Bàn giao đơn vị vận chuyển'
+          : '☐ Khách nhận tại cửa hàng     ☑ Bàn giao đơn vị vận chuyển'}
       </div>
       <div
         style={{
-          display: 'flex',
-          justifyContent: 'space-around',
-          marginBottom: 14,
-          textAlign: 'center',
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: '8px 24px',
+          marginBottom: 12,
         }}
       >
         <div>
-          <strong>Người giao (Kho)</strong>
-          <div style={{ height: 34 }} />
-          <div>(Ký, ghi rõ họ tên)</div>
+          Người giao: <span style={dottedLineStyle} />
         </div>
         <div>
-          <strong>Người nhận / Khách hàng</strong>
-          <div style={{ height: 34 }} />
-          <div>(Ký, ghi rõ họ tên)</div>
+          Người nhận/xác nhận: <span style={dottedLineStyle} />
+        </div>
+        <div>
+          Chữ ký người giao: <span style={dottedLineStyle} />
+        </div>
+        <div>
+          Chữ ký người nhận: <span style={dottedLineStyle} />
         </div>
       </div>
 
-      {/* PHẦN C: XÁC NHẬN NHẬN LẠI TRANG PHỤC (ĐIỀN TAY) */}
-      <div style={{ fontWeight: 700, marginTop: 8, marginBottom: 4 }}>
-        PHẦN C. XÁC NHẬN NHẬN LẠI TRANG PHỤC (Điền tay khi khách trả)
+      {/* C. XÁC NHẬN NHẬN LẠI TRANG PHỤC (NHÂN VIÊN KHO/GIAO NHẬN) */}
+      <div style={{ fontWeight: 700, marginBottom: 4, textTransform: 'uppercase' }}>
+        C. XÁC NHẬN NHẬN LẠI TRANG PHỤC (NHÂN VIÊN KHO/GIAO NHẬN)
       </div>
       <table>
         <thead>
           <tr>
             <th style={{ width: 34, textAlign: 'center' }}>STT</th>
-            <th>Tên trang phục / phụ kiện</th>
-            <th style={{ width: 52, textAlign: 'center' }}>Size</th>
-            <th style={{ width: 58, textAlign: 'center' }}>SL trả</th>
-            <th style={{ width: 64, textAlign: 'center' }}>Thực nhận</th>
-            <th>Tình trạng (☐ Bình thường ☐ Bẩn nhẹ ☐ Có hư hỏng ☐ Thiếu phụ kiện) &amp; Ghi chú</th>
+            <th>Tên trang phục/phụ kiện</th>
+            <th style={{ width: 72, textAlign: 'center' }}>SL phải trả</th>
+            <th style={{ width: 72, textAlign: 'center' }}>SL thực nhận</th>
+            <th style={{ width: '38%' }}>Tình trạng khi trả / ghi chú</th>
           </tr>
         </thead>
         <tbody>
           {order.items.map((item, idx) => (
             <tr key={`c-${item.id}`}>
               <td style={{ textAlign: 'center' }}>{idx + 1}</td>
-              <td>{item.costumeName}</td>
-              <td style={{ textAlign: 'center' }}>{item.size}</td>
+              <td>
+                {item.costumeName} ({item.costumeCode})
+              </td>
               <td style={{ textAlign: 'center' }}>{item.quantity}</td>
               <td />
-              <td />
+              <td>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: '2px 8px',
+                    marginBottom: 4,
+                  }}
+                >
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <input type="checkbox" /> Bình thường
+                  </label>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <input type="checkbox" /> Bẩn nhẹ
+                  </label>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <input type="checkbox" /> Có hư hỏng
+                  </label>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <input type="checkbox" /> Thiếu phụ kiện
+                  </label>
+                </div>
+                <div>
+                  Ghi chú: <span style={{ ...dottedLineStyle, minWidth: 120 }} />
+                </div>
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <div style={{ marginBottom: 4 }}>
-        Ngày giờ trả thực tế: ...../...../.......... ......:...... &nbsp;|&nbsp; Kết quả trả: ☐ Đúng
-        hạn &nbsp; ☐ Trả muộn
-      </div>
-      <div style={{ marginBottom: 8 }}>
-        Mô tả hư hỏng / mất mát (nếu có):
-        ....................................................................................................
-      </div>
+
       <div
         style={{
-          display: 'flex',
-          justifyContent: 'space-around',
-          textAlign: 'center',
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: '4px 24px',
+          marginBottom: 4,
         }}
       >
         <div>
-          <strong>Nhân viên nhận lại (Kho)</strong>
-          <div style={{ height: 34 }} />
-          <div>(Ký, ghi rõ họ tên)</div>
+          Ngày/giờ trả dự kiến: <strong>{formatDateTime(order.expectedReturnAt)}</strong>
         </div>
         <div>
-          <strong>Xác nhận của Khách hàng (khi có hư hỏng/mất)</strong>
-          <div style={{ height: 34 }} />
-          <div>(Ký, ghi rõ họ tên)</div>
+          Ngày/giờ trả thực tế: <span style={dottedLineStyle} />
+        </div>
+      </div>
+
+      <div style={{ marginBottom: 6 }}>
+        Kết quả khi trả:&nbsp;
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginRight: 12 }}>
+          <input type="checkbox" /> Đúng hạn
+        </label>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <input type="checkbox" /> Trả muộn
+        </label>{' '}
+        <span style={{ ...dottedLineStyle, minWidth: 180 }} /> ngày/giờ
+      </div>
+
+      <div style={{ marginBottom: 4 }}>
+        Nếu hư hỏng/thiếu đồ, mô tả cụ thể (tên món, vị trí lỗi, mức độ, phụ kiện thiếu):
+      </div>
+      <div style={{ borderBottom: '1px dotted currentColor', height: 18, marginBottom: 4 }} />
+      <div style={{ borderBottom: '1px dotted currentColor', height: 18, marginBottom: 10 }} />
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: '8px 24px',
+        }}
+      >
+        <div>
+          Người nhận lại: <span style={dottedLineStyle} />
+        </div>
+        <div>
+          Chữ ký nhân viên: <span style={dottedLineStyle} />
+        </div>
+        <div>
+          Khách hàng xác nhận (nếu có mặt): <span style={{ ...dottedLineStyle, minWidth: 110 }} />
+        </div>
+        <div>
+          Chữ ký: <span style={dottedLineStyle} />
         </div>
       </div>
     </div>

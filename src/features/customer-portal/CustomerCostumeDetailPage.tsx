@@ -17,7 +17,10 @@ import { PictureOutlined } from '@ant-design/icons';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ErrorBanner } from '@/components';
-import { COSTUME_CATEGORY_LABELS } from '@/constants/costumes';
+import {
+  COSTUME_CATEGORY_LABELS,
+  getCostumeUnitLabel,
+} from '@/constants/costumes';
 import { MESSAGES } from '@/constants/messages';
 import { useAuth } from '@/contexts/useAuth';
 import {
@@ -58,11 +61,12 @@ export default function CustomerCostumeDetailPage() {
     void getCustomerCostumeDetail(id)
       .then((detail) => {
         setItem(detail);
-        // Nếu là phụ kiện chỉ có duy nhất size "Free" đang còn -> tự chọn ngầm (Wireframe 4.1.2 mục 3.1)
+        // Nếu là phụ kiện chỉ có duy nhất size "Free"/"Freesize" đang còn -> tự chọn ngầm
+        const onlySizeLower = detail.sizes[0]?.size.toLowerCase() ?? '';
         if (
           detail.isAccessory &&
           detail.sizes.length === 1 &&
-          detail.sizes[0].size.toLowerCase() === 'free' &&
+          (onlySizeLower === 'free' || onlySizeLower === 'freesize') &&
           detail.sizes[0].available > 0
         ) {
           setSelectedSize(detail.sizes[0].size);
@@ -97,10 +101,12 @@ export default function CustomerCostumeDetailPage() {
     );
   }
 
+  const firstSizeLower = item.sizes[0]?.size.toLowerCase() ?? '';
   const isFreeOnlyAccessory =
     item.isAccessory &&
     item.sizes.length === 1 &&
-    item.sizes[0].size.toLowerCase() === 'free';
+    (firstSizeLower === 'free' || firstSizeLower === 'freesize');
+  const unitLabel = getCostumeUnitLabel(item.category, item.name);
 
   const selectedSizeRow = item.sizes.find((s) => s.size === selectedSize) ?? null;
   const availableForSelected = selectedSizeRow?.available ?? 0;
@@ -246,16 +252,10 @@ export default function CustomerCostumeDetailPage() {
                 strong
                 style={{ fontSize: token.fontSizeHeading2, color: token.colorPrimary }}
               >
-                {formatVndNumber(item.pricePerDay)}{' '}
-                {item.isAccessory
-                  ? MESSAGES.customerPortal.pricePerItemUnit
-                  : MESSAGES.customerPortal.pricePerSetUnit}
+                {formatVndNumber(item.pricePerDay)} đ/{unitLabel}/ngày
               </Typography.Text>
               <Typography.Text type="secondary">
-                {item.isAccessory
-                  ? MESSAGES.customerPortal.depositPerItemLabel
-                  : MESSAGES.customerPortal.depositPerSetLabel}
-                :{' '}
+                Mức cọc bảo đảm (1 {unitLabel}):{' '}
                 <strong>{formatVndNumber(item.depositAmount)} đ</strong>
               </Typography.Text>
             </Flex>
@@ -347,9 +347,7 @@ export default function CustomerCostumeDetailPage() {
                     type="secondary"
                     style={{ paddingTop: 22 }}
                   >
-                    {item.isAccessory
-                      ? MESSAGES.customerPortal.stockItemCountLabel(availableForSelected)
-                      : MESSAGES.customerPortal.stockCountLabel(availableForSelected)}
+                    Còn {availableForSelected} {unitLabel}
                   </Typography.Text>
                 )}
               </Flex>

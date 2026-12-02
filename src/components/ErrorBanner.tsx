@@ -1,20 +1,26 @@
-import { Button, Flex, Typography, theme } from 'antd';
+import { Button, Flex, theme } from 'antd';
+import type { ReactNode } from 'react';
 import { MESSAGES } from '@/constants/messages';
 
 export interface ErrorBannerProps {
   message: string;
+  /** Liên kết điều hướng tùy chọn (VD: "Xem đơn Chờ cọc" khi khách bị chặn đặt đơn mới) */
+  action?: ReactNode;
 }
 
 /**
- * Banner lỗi theo docs/01_design-system.md:
- * Khung đỏ đặt trên form hoặc đầu danh sách, chỉ có chữ, không có nút.
+ * Banner lỗi đặt trên form hoặc đầu danh sách.
  */
-export function ErrorBanner({ message }: ErrorBannerProps) {
+export function ErrorBanner({ message, action }: ErrorBannerProps) {
   const { token } = theme.useToken();
 
   return (
-    <div
+    <Flex
       role="alert"
+      align="center"
+      justify="space-between"
+      wrap
+      gap={token.paddingSM}
       style={{
         padding: `${token.paddingSM}px ${token.padding}px`,
         border: `1px solid ${token.colorError}`,
@@ -25,8 +31,9 @@ export function ErrorBanner({ message }: ErrorBannerProps) {
         lineHeight: 1.5,
       }}
     >
-      {message}
-    </div>
+      <span>{message}</span>
+      {action}
+    </Flex>
   );
 }
 
@@ -37,7 +44,6 @@ export interface LoadErrorStateProps {
 
 /**
  * Trạng thái lỗi tải dữ liệu có nút "Thử lại" theo AC 1.2.7 mục 7 và AC 2.1.3 mục 6.
- * TODO(open-question): Xem docs/OPEN_QUESTIONS.md mục 7 (Banner lỗi không nút vs lỗi tải danh sách có nút "Thử lại").
  */
 export function LoadErrorState({ message, onRetry }: LoadErrorStateProps) {
   const { token } = theme.useToken();
@@ -61,9 +67,6 @@ export function LoadErrorState({ message, onRetry }: LoadErrorStateProps) {
           {MESSAGES.common.retry}
         </Button>
       )}
-      <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-        Lỗi kết nối hoặc tải dữ liệu khác với trạng thái danh sách trống.
-      </Typography.Text>
     </Flex>
   );
 }

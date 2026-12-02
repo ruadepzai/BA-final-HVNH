@@ -9,6 +9,8 @@ export interface OrderPricingSummaryProps {
   pricing: OrderPricingBreakdown;
   orderType: OrderType;
   showPaymentProgress?: boolean;
+  /** Khi khoảng ngày nhận/trả chưa đủ hoặc đang sai lỗi → hiển thị "—" thay vì tính trên ngày sai */
+  invalidTimeRange?: boolean;
 }
 
 /**
@@ -19,9 +21,11 @@ export function OrderPricingSummary({
   pricing,
   orderType,
   showPaymentProgress = false,
+  invalidTimeRange = false,
 }: OrderPricingSummaryProps) {
   const { token } = theme.useToken();
   const isDirect = orderType === 'COUNTER_DIRECT';
+  const placeholder = '—';
 
   const row = (label: string, value: string, highlight?: 'primary' | 'danger' | 'success' | 'bold') => {
     const color =
@@ -48,44 +52,55 @@ export function OrderPricingSummary({
   return (
     <Card size="small" title={title}>
       <Flex vertical gap={token.paddingSM}>
-        {row(MESSAGES.orders.pricing.rentalDays, `${pricing.rentalDays} ngày`)}
+        {row(
+          MESSAGES.orders.pricing.rentalDays,
+          invalidTimeRange ? placeholder : `${pricing.rentalDays} ngày`,
+        )}
         {row(
           MESSAGES.orders.pricing.rentalSubtotal,
-          `${formatVndNumber(pricing.rentalSubtotal)} đ`,
+          invalidTimeRange ? placeholder : `${formatVndNumber(pricing.rentalSubtotal)} đ`,
         )}
         {row(
           MESSAGES.orders.pricing.discount,
-          pricing.discount > 0 ? `− ${formatVndNumber(pricing.discount)} đ` : '0 đ',
+          invalidTimeRange
+            ? placeholder
+            : pricing.discount > 0
+              ? `− ${formatVndNumber(pricing.discount)} đ`
+              : '0 đ',
         )}
         {!isDirect &&
           row(
             MESSAGES.orders.pricing.scheduleDeposit,
-            `${formatVndNumber(pricing.scheduleDeposit)} đ`,
-            'primary',
+            invalidTimeRange ? placeholder : `${formatVndNumber(pricing.scheduleDeposit)} đ`,
+            invalidTimeRange ? undefined : 'primary',
           )}
         {row(
           MESSAGES.orders.pricing.securityDeposit,
-          `${formatVndNumber(pricing.securityDeposit)} đ`,
+          invalidTimeRange ? placeholder : `${formatVndNumber(pricing.securityDeposit)} đ`,
         )}
 
         <Divider style={{ margin: '4px 0' }} />
 
         {row(
           MESSAGES.orders.pricing.totalAmount,
-          `${formatVndNumber(pricing.totalAmount)} đ`,
-          'bold',
+          invalidTimeRange ? placeholder : `${formatVndNumber(pricing.totalAmount)} đ`,
+          invalidTimeRange ? undefined : 'bold',
         )}
 
         {showPaymentProgress && (
           <>
             {row(
               MESSAGES.orders.pricing.paidAmount,
-              `${formatVndNumber(pricing.paidAmount)} đ`,
+              invalidTimeRange ? placeholder : `${formatVndNumber(pricing.paidAmount)} đ`,
             )}
             {row(
               MESSAGES.orders.pricing.remainingAmount,
-              `${formatVndNumber(pricing.remainingAmount)} đ`,
-              pricing.remainingAmount > 0 ? 'danger' : 'success',
+              invalidTimeRange ? placeholder : `${formatVndNumber(pricing.remainingAmount)} đ`,
+              invalidTimeRange
+                ? undefined
+                : pricing.remainingAmount > 0
+                  ? 'danger'
+                  : 'success',
             )}
           </>
         )}

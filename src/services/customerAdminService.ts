@@ -91,12 +91,12 @@ export function resolveStaffCustomerPermissions(
   }
 
   if (isSalesStaff) {
-    // Lead chốt #28: Loại khách chỉ Trưởng bộ phận và Chủ cửa hàng chỉnh sửa
+    // Lead chốt (bảng quyền Hồ sơ khách hàng): NV Kinh doanh chỉ Xem & tìm, không Chỉnh sửa, không Cấp MK tạm
     return {
-      canEdit: !customer.hasLoginAccount,
-      canEditFullName: !customer.hasLoginAccount,
-      canEditPhone: !customer.hasLoginAccount,
-      canEditAddress: !customer.hasLoginAccount,
+      canEdit: false,
+      canEditFullName: false,
+      canEditPhone: false,
+      canEditAddress: false,
       canEditInternalFields: false,
       canIssueTempPassword: false,
     };

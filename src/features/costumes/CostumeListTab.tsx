@@ -16,6 +16,7 @@ import {
   ALL_ADMIN_COSTUME_CATEGORIES,
   ALL_FILTER_SIZES,
   COSTUME_CATEGORY_LABELS,
+  getCostumeUnitLabel,
   isSizeAllowedForCategory,
 } from '@/constants/costumes';
 import { MESSAGES } from '@/constants/messages';
@@ -189,11 +190,12 @@ export function CostumeListTab({
   const sizeOptions = useMemo(
     () => [
       { value: 'ALL', label: MESSAGES.costumes.allSizes },
-      ...availableSizes.map((s) => ({
-        value: s,
-        label: s,
-        disabled: !isSizeAllowedForCategory(categoryInput, s),
-      })),
+      ...availableSizes
+        .filter((s) => isSizeAllowedForCategory(categoryInput, s))
+        .map((s) => ({
+          value: s,
+          label: s,
+        })),
     ],
     [availableSizes, categoryInput],
   );
@@ -310,7 +312,8 @@ export function CostumeListTab({
           <Space size={6}>
             <StockTag status={record.stockStatus} />
             <Typography.Text style={{ fontSize: token.fontSizeSM }}>
-              ({record.totalAvailable}/{record.totalQuantity} bộ)
+              ({record.totalAvailable}/{record.totalQuantity}{' '}
+              {getCostumeUnitLabel(record.category, record.name)})
             </Typography.Text>
           </Space>
           {record.totalProcessing > 0 && (
@@ -394,9 +397,13 @@ export function CostumeListTab({
             options={categoryOptions}
             onChange={(val) => {
               setCategoryInput(val);
-              if (sizeInput !== 'ALL' && !isSizeAllowedForCategory(val, sizeInput)) {
-                setSizeInput('ALL');
-              }
+              setSizeInput('ALL');
+              setPage(1);
+              setAppliedFilter((prev) => ({
+                ...prev,
+                category: val,
+                size: 'ALL',
+              }));
             }}
             style={{ width: 185 }}
           />
@@ -404,14 +411,22 @@ export function CostumeListTab({
           <Select
             value={sizeInput}
             options={sizeOptions}
-            onChange={(val) => setSizeInput(val)}
+            onChange={(val) => {
+              setSizeInput(val);
+              setPage(1);
+              setAppliedFilter((prev) => ({ ...prev, size: val }));
+            }}
             style={{ width: 145 }}
           />
 
           <Select
             value={statusInput}
             options={statusOptions}
-            onChange={(val) => setStatusInput(val)}
+            onChange={(val) => {
+              setStatusInput(val);
+              setPage(1);
+              setAppliedFilter((prev) => ({ ...prev, inventoryStatus: val }));
+            }}
             style={{ width: 175 }}
           />
 

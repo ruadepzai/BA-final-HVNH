@@ -22,6 +22,20 @@ export function getCustomerProfileByIdSync(customerId: string): CustomerProfile 
   return found ? { ...found } : null;
 }
 
+export function getPendingDepositOrderForCustomerSync(
+  customerId: string,
+): { id: string; orderCode: string } | null {
+  sweepExpiredPendingDepositOrders();
+  const found = mockDb.orders.find(
+    (order) =>
+      order.customerId === customerId &&
+      order.orderType === 'ONLINE' &&
+      order.status === 'PENDING_DEPOSIT' &&
+      !order.billImageUrl,
+  );
+  return found ? { id: found.id, orderCode: found.orderCode } : null;
+}
+
 export interface CreateOnlineOrderPayload {
   items: CartLineItem[];
   expectedPickupAt: string;

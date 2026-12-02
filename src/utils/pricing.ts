@@ -211,7 +211,7 @@ export function getNearestValidStoreSlotIso(offsetHours = 0): string {
   return d.toISOString();
 }
 
-const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'FREESIZE', 'FREE'];
+const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'FREESIZE', 'FREE'];
 
 /**
  * Sắp xếp size theo thứ tự chuẩn XS, S, M, L, XL hoặc số giày tăng dần (Wireframe 4.1.1 mục 7.5).

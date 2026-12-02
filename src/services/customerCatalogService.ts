@@ -12,7 +12,7 @@ import { MAX_SEARCH_KEYWORD_LENGTH } from '@/utils/validation';
 import { ServiceError, simulateNetworkDelay } from './delay';
 import { mockDb } from './mockDb';
 
-export type CustomerCatalogMenuKey = 'ALL_CLOTHING' | CostumeCategory;
+export type CustomerCatalogMenuKey = 'ALL' | 'ALL_CLOTHING' | CostumeCategory;
 
 export const CUSTOMER_CATALOG_PAGE_SIZE = 10; // AC 4.1.1 AC9: 10 thẻ/trang, 5 thẻ/hàng
 
@@ -87,12 +87,12 @@ export async function getCustomerCatalog(
     });
   }
 
-  const menuKey = filter.categoryMenu ?? 'ALL_CLOTHING';
-  const isAccessoryView = menuKey === 'ACCESSORY';
+  const menuKey = filter.categoryMenu ?? 'ALL';
 
   const scopedModels = mockDb.costumeModels.filter((model) => {
+    if (menuKey === 'ALL') return true;
     if (menuKey === 'ALL_CLOTHING') {
-      // AC 4.1.1 AC2.2: "Tất cả trang phục" gồm 5 loại trang phục, KHÔNG gồm Phụ kiện
+      // "Tất cả trang phục" gồm 5 loại trang phục, không gồm Phụ kiện
       return model.category !== 'ACCESSORY';
     }
     return model.category === menuKey;
@@ -109,17 +109,21 @@ export async function getCustomerCatalog(
           return false;
         }
       }
-      if (!isAccessoryView) {
-        if (filter.size && filter.size !== 'ALL') {
-          // AC 4.1.3 AC3.1: Chỉ hiện mẫu có size đã chọn đang Còn
-          const hasSelectedSizeAvailable = item.sizes.some(
-            (s) => s.size === filter.size && s.available > 0,
-          );
-          if (!hasSelectedSizeAvailable) return false;
-        }
-        if (filter.priceRange && filter.priceRange !== 'ALL') {
-          if (!matchesPriceRange(item.pricePerDay, filter.priceRange)) return false;
-        }
+      if (filter.size && filter.size !== 'ALL') {
+        const targetSize = filter.size.trim().toLowerCase();
+        // Chỉ hiện mẫu có size đã chọn đang Còn (hỗ trợ cả quần áo lẫn phụ kiện: số giày / Freesize)
+        const hasSelectedSizeAvailable = item.sizes.some((s) => {
+          const sNorm = s.size.trim().toLowerCase();
+          const matched =
+            sNorm === targetSize ||
+            (targetSize === 'freesize' && sNorm === 'free') ||
+            (targetSize === 'free' && sNorm === 'freesize');
+          return matched && s.available > 0;
+        });
+        if (!hasSelectedSizeAvailable) return false;
+      }
+      if (filter.priceRange && filter.priceRange !== 'ALL') {
+        if (!matchesPriceRange(item.pricePerDay, filter.priceRange)) return false;
       }
       return true;
     })

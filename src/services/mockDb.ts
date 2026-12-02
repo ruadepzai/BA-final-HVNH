@@ -1881,6 +1881,54 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       returnNote: 'Khách trả đúng hạn, trang phục nguyên vẹn.',
       createdAt: isoFromNowHours(-144),
     }),
+    // Đơn bị hệ thống tự động hủy do hết 3 giờ giữ chỗ của KH0001 (kiểm thử TH tự động hủy)
+    buildSeededOrder({
+      id: 'order-112',
+      orderCode: 'DT000112',
+      orderType: 'ONLINE',
+      status: 'CANCELLED',
+      customerId: 'cus-1',
+      customerCode: 'KH0001',
+      customerName: 'Nguyễn Thảo Linh',
+      customerPhone: '0988123456',
+      pickupMethod: 'AT_STORE',
+      receiverName: 'Nguyễn Thảo Linh',
+      receiverPhone: '0988123456',
+      deliveryAddress: null,
+      expectedPickupAt: isoStoreTime(3, 10, 0),
+      expectedReturnAt: isoStoreTime(5, 10, 0),
+      paidAmount: 0,
+      holdExpiresAt: null,
+      billImageUrl: null,
+      reconciliationStatus: null,
+      reconciliationNote: null,
+      cancelReason: 'Quá 3 giờ chưa tải bill',
+      cancelledBy: 'Hệ thống',
+      cancelledAt: isoStoreTime(-1, 16, 30),
+      createdByStaffCode: null,
+      createdByStaffName: null,
+      items: [
+        {
+          id: 'line-112-1',
+          costumeId: 'costume-12',
+          costumeCode: 'MTP0012',
+          costumeName: 'Váy dự tiệc lụa satin trễ vai champagne',
+          size: 'S',
+          quantity: 1,
+          unitPricePerDay: 320000,
+          unitDeposit: 1800000,
+          thumbnailUrl: thumb('costume-12'),
+        },
+      ],
+      actualHandoverAt: null,
+      handoverByStaffCode: null,
+      handoverByStaffName: null,
+      actualReturnAt: null,
+      returnByStaffCode: null,
+      returnByStaffName: null,
+      returnNote: null,
+      createdAt: isoStoreTime(-1, 13, 30),
+    }),
   ];
 }
 
@@ -2136,9 +2184,10 @@ function buildInitialCustomerNotifications(
   orders: RentalOrderRecord[],
 ): CustomerNotificationItem[] {
   const o101 = orders.find((o) => o.orderCode === 'DT000101');
-  if (!o101) return [];
-  return [
-    {
+  const o112 = orders.find((o) => o.orderCode === 'DT000112');
+  const list: CustomerNotificationItem[] = [];
+  if (o101) {
+    list.push({
       id: 'cnoti-1',
       customerId: o101.customerId,
       code: 'TB-K1',
@@ -2148,8 +2197,22 @@ function buildInitialCustomerNotifications(
       isRead: false,
       targetPath: `/my-orders/${o101.id}`,
       dedupKey: `TB-K1:${o101.id}`,
-    },
-  ];
+    });
+  }
+  if (o112) {
+    list.push({
+      id: 'cnoti-2',
+      customerId: o112.customerId,
+      code: 'TB-K2',
+      title: 'Đơn đã hủy do hết hạn giữ chỗ',
+      content: `Đơn ${o112.orderCode} đã bị hủy do quá 3 giờ chưa tải bill. Bạn có thể tạo đơn mới nếu còn nhu cầu.`,
+      createdAt: isoStoreTime(-1, 16, 30),
+      isRead: false,
+      targetPath: `/my-orders/${o112.id}`,
+      dedupKey: `TB-K2:${o112.id}`,
+    });
+  }
+  return list;
 }
 
 const initialCostumes = buildInitialCostumeModels();
@@ -2172,7 +2235,7 @@ export const mockDb = {
   nextCustomerSequence: 6,
   nextCostumeSequence: initialCostumes.length + 1,
   nextInventorySequence: initialInventories.length + 1,
-  nextOrderSequence: 112,
+  nextOrderSequence: 113,
   nextPaymentSequence: 8,
   nextReconciliationSequence: 5,
   nextCancelRequestSequence: 2,

@@ -24,6 +24,7 @@ import {
   COSTUME_CATEGORY_LABELS,
   MAX_DECREASE_REASON_LENGTH,
   getAllowedSizesForCategory,
+  getCostumeUnitLabel,
   isAccessoryCategory,
   isSizeAllowedForCategory,
 } from '@/constants/costumes';
@@ -265,6 +266,8 @@ export default function CostumeInventorySetupPage() {
     }));
   }, [costume]);
 
+  const unitLabel = costume ? getCostumeUnitLabel(costume.category, costume.name) : 'bộ';
+
   const columns: ColumnsType<EditableSizeRow> = [
     {
       title: (
@@ -347,7 +350,7 @@ export default function CostumeInventorySetupPage() {
       width: 220,
       render: (val: number) => (
         <Typography.Text type="secondary">
-          <strong>{val}</strong> bộ
+          <strong>{val}</strong> {unitLabel}
         </Typography.Text>
       ),
     },
@@ -357,7 +360,9 @@ export default function CostumeInventorySetupPage() {
       key: 'processingCount',
       width: 130,
       render: (val: number) => (
-        <Typography.Text type="secondary">{val} bộ</Typography.Text>
+        <Typography.Text type="secondary">
+          {val} {unitLabel}
+        </Typography.Text>
       ),
     },
     {

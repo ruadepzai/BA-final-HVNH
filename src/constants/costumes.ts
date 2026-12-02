@@ -26,7 +26,7 @@ export const ALL_ADMIN_COSTUME_CATEGORIES: CostumeCategory[] = [
 ];
 
 /** Size chuẩn cho 5 loại trang phục (không có Freesize và không có size giày số). */
-export const CLOTHING_SIZES: string[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+export const CLOTHING_SIZES: string[] = ['XS', 'S', 'M', 'L', 'XL'];
 
 /** Size chuẩn cho loại Phụ kiện (size số giày + Freesize). */
 export const ACCESSORY_SIZES: string[] = [
@@ -46,6 +46,23 @@ export const ALL_FILTER_SIZES: string[] = [...CLOTHING_SIZES, ...ACCESSORY_SIZES
 
 export function isAccessoryCategory(category: CostumeCategory): boolean {
   return category === 'ACCESSORY';
+}
+
+/**
+ * Đơn vị tính theo loại sản phẩm:
+ * - Trang phục: "bộ"
+ * - Phụ kiện là giày/guốc/dép: "đôi"
+ * - Phụ kiện khác: "món"
+ */
+export function getCostumeUnitLabel(
+  category: CostumeCategory,
+  name?: string,
+): 'bộ' | 'đôi' | 'món' {
+  if (category !== 'ACCESSORY') return 'bộ';
+  if (name && /(giày|guốc|dép|boot|sandal)/i.test(name)) {
+    return 'đôi';
+  }
+  return 'món';
 }
 
 export function getAllowedSizesForCategory(category: CostumeCategory): string[] {

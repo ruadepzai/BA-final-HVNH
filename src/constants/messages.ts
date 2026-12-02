@@ -238,13 +238,13 @@ export const MESSAGES = {
   },
 
   costumes: {
-    pageTitle: 'Mẫu trang phục',
+    pageTitle: 'Mẫu trang phục/phụ kiện',
     pageSubtitle: 'Quản lý danh mục mẫu trang phục và theo dõi số lượng theo 5 trạng thái vận hành.',
-    tabList: 'Danh sách mẫu trang phục',
-    tabInventory: 'Số lượng trang phục',
+    tabList: 'Danh sách mẫu trang phục/phụ kiện',
+    tabInventory: 'Số lượng trang phục/phụ kiện',
     addButton: '+ Thêm mẫu trang phục',
     breadcrumbRoot: 'VẬN HÀNH',
-    breadcrumbCostumes: 'Mẫu trang phục',
+    breadcrumbCostumes: 'Mẫu trang phục/phụ kiện',
     breadcrumbAdd: 'Thêm mẫu trang phục',
     breadcrumbEdit: 'Sửa mẫu',
     breadcrumbInventorySetup: 'Thiết lập số lượng',
@@ -359,7 +359,7 @@ export const MESSAGES = {
       sizeInvalidForCategory: (isAccessory: boolean) =>
         isAccessory
           ? 'Phụ kiện chỉ dùng size số (35–42) hoặc Freesize.'
-          : 'Trang phục chỉ dùng size XS, S, M, L, XL, XXL (không dùng Freesize hoặc size số).',
+          : 'Trang phục chỉ dùng size XS, S, M, L, XL (không dùng Freesize hoặc size số).',
       sizeDuplicated: 'Size này đã tồn tại trong mẫu.',
       cannotDeleteBusySize: 'Không thể xóa size đang vướng đơn hoặc đang xử lý.',
       quantityInvalid: 'Số lượng phải là số nguyên từ 0.',
@@ -484,6 +484,7 @@ export const MESSAGES = {
     submitOrderButton: 'Đặt đơn',
     pendingDepositLimitError:
       'Bạn đang có một đơn chờ cọc, hãy hoàn tất hoặc hủy đơn đó trước.',
+    viewPendingDepositOrderLink: 'Xem đơn Chờ cọc',
     myOrdersTitle: 'Đơn của tôi',
     myOrdersEmpty: 'Chưa có đơn thuê. Các đơn đã tạo sẽ hiển thị tại đây.',
     andMoreModels: (count: number) => `và ${count} mẫu khác`,
@@ -583,7 +584,7 @@ export const MESSAGES = {
       createOrderButton: 'Tạo đơn',
       preorderHoldTitle: 'Đặt trước',
       preorderHoldDesc: 'Giữ chỗ 3 giờ sau khi tạo đơn',
-      qrPendingPlaceholder: 'Mã QR cọc giữ lịch sẽ hiển thị sau khi tạo đơn.',
+      qrPendingPlaceholder: 'Mã QR và nội dung chuyển khoản sẽ có sau khi tạo đơn.',
       directPayBoxTitle: 'Thanh toán tại quầy',
       directPayBoxAmount: (totalFormatted: string) =>
         `Cần thu tại quầy: ${totalFormatted} đ (tiền thuê và cọc bảo đảm).`,

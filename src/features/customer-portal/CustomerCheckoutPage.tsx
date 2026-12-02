@@ -24,6 +24,7 @@ import { useAuth } from '@/contexts/useAuth';
 import {
   createOnlineOrder,
   getCustomerProfileByIdSync,
+  getPendingDepositOrderForCustomerSync,
 } from '@/services/customerOrderService';
 import { ServiceError } from '@/services/delay';
 import type { PickupMethod } from '@/types/handover';
@@ -51,6 +52,8 @@ export default function CustomerCheckoutPage() {
 
   const [expectedPickupAt, setExpectedPickupAt] = useState<string | null>(null);
   const [expectedReturnAt, setExpectedReturnAt] = useState<string | null>(null);
+  const [pickupManualError, setPickupManualError] = useState<string | null>(null);
+  const [returnManualError, setReturnManualError] = useState<string | null>(null);
   const [pickupMethod, setPickupMethod] = useState<PickupMethod>('AT_STORE');
   const [receiverName, setReceiverName] = useState('');
   const [receiverPhone, setReceiverPhone] = useState('');
@@ -60,6 +63,7 @@ export default function CustomerCheckoutPage() {
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [bannerError, setBannerError] = useState<string | null>(null);
+  const [blockedPendingOrderId, setBlockedPendingOrderId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -70,16 +74,39 @@ export default function CustomerCheckoutPage() {
     setDeliveryAddress(profile?.address ?? '');
   }, [customerUser]);
 
-  const rentalDays = useMemo(() => {
-    if (!expectedPickupAt || !expectedReturnAt) return 1;
-    return calculateRentalDays(expectedPickupAt, expectedReturnAt);
+  // Kiểm tra thời điểm nhận/trả ngay lập tức khi khách gõ tay hoặc đổi ô nhận làm ô trả sai (không tự xóa ô trả)
+  const liveTimeErrors = useMemo(() => {
+    const raw = validateRentalDateTimeRange(expectedPickupAt, expectedReturnAt);
+    return {
+      expectedPickupAt: expectedPickupAt ? raw.expectedPickupAt : undefined,
+      expectedReturnAt: expectedReturnAt ? raw.expectedReturnAt : undefined,
+    };
   }, [expectedPickupAt, expectedReturnAt]);
+
+  const displayedPickupError =
+    pickupManualError ?? liveTimeErrors.expectedPickupAt ?? fieldErrors.expectedPickupAt;
+  const displayedReturnError =
+    returnManualError ?? liveTimeErrors.expectedReturnAt ?? fieldErrors.expectedReturnAt;
+
+  const isTimeRangeValid = Boolean(
+    expectedPickupAt &&
+      expectedReturnAt &&
+      !pickupManualError &&
+      !returnManualError &&
+      !liveTimeErrors.expectedPickupAt &&
+      !liveTimeErrors.expectedReturnAt,
+  );
+
+  const rentalDays = useMemo(() => {
+    if (!isTimeRangeValid || !expectedPickupAt || !expectedReturnAt) return 0;
+    return calculateRentalDays(expectedPickupAt, expectedReturnAt);
+  }, [isTimeRangeValid, expectedPickupAt, expectedReturnAt]);
 
   const pricing = useMemo(
     () =>
       calculateOrderPricing({
         items: cartItems,
-        rentalDays,
+        rentalDays: Math.max(1, rentalDays),
         orderType: 'ONLINE',
         paidAmount: 0,
         status: 'PENDING_DEPOSIT',
@@ -105,11 +132,20 @@ export default function CustomerCheckoutPage() {
   const handleSubmit = async () => {
     if (!customerUser || submitting) return;
     setBannerError(null);
+    setBlockedPendingOrderId(null);
 
     const nextErrors: Record<string, string> = {};
     const timeErrs = validateRentalDateTimeRange(expectedPickupAt, expectedReturnAt);
-    if (timeErrs.expectedPickupAt) nextErrors.expectedPickupAt = timeErrs.expectedPickupAt;
-    if (timeErrs.expectedReturnAt) nextErrors.expectedReturnAt = timeErrs.expectedReturnAt;
+    if (pickupManualError) {
+      nextErrors.expectedPickupAt = pickupManualError;
+    } else if (timeErrs.expectedPickupAt) {
+      nextErrors.expectedPickupAt = timeErrs.expectedPickupAt;
+    }
+    if (returnManualError) {
+      nextErrors.expectedReturnAt = returnManualError;
+    } else if (timeErrs.expectedReturnAt) {
+      nextErrors.expectedReturnAt = timeErrs.expectedReturnAt;
+    }
 
     if (!pickupMethod) {
       nextErrors.pickupMethod = MESSAGES.orders.validation.pickupMethodRequired;
@@ -134,6 +170,7 @@ export default function CustomerCheckoutPage() {
 
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
@@ -159,10 +196,15 @@ export default function CustomerCheckoutPage() {
           setBannerError(err.message);
         } else {
           setBannerError(err.message);
+          if (err.message === MESSAGES.customerPortal.pendingDepositLimitError) {
+            const pending = getPendingDepositOrderForCustomerSync(customerUser.id);
+            setBlockedPendingOrderId(pending?.id ?? null);
+          }
         }
       } else {
         setBannerError(MESSAGES.common.loadError);
       }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSubmitting(false);
     }
@@ -174,7 +216,26 @@ export default function CustomerCheckoutPage() {
         {MESSAGES.customerPortal.checkoutTitle}
       </Typography.Title>
 
-      {bannerError && <ErrorBanner message={bannerError} />}
+      {bannerError && (
+        <ErrorBanner
+          message={bannerError}
+          action={
+            blockedPendingOrderId ? (
+              <Link
+                to={`/my-orders/${blockedPendingOrderId}`}
+                style={{
+                  color: token.colorPrimary,
+                  fontWeight: 600,
+                  textDecoration: 'underline',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {MESSAGES.customerPortal.viewPendingDepositOrderLink}
+              </Link>
+            ) : undefined
+          }
+        />
+      )}
 
       <Row gutter={[token.paddingLG, token.paddingLG]}>
         {/* Cột trái: Các dòng đơn chỉ đọc + Thời gian và nhận hàng */}
@@ -228,7 +289,8 @@ export default function CustomerCheckoutPage() {
                     </Typography.Text>
                     <RentalDateTimePicker
                       value={expectedPickupAt}
-                      error={fieldErrors.expectedPickupAt}
+                      error={displayedPickupError}
+                      onManualErrorChange={setPickupManualError}
                       onChange={(iso) => {
                         setExpectedPickupAt(iso);
                         setFieldErrors((prev) => {
@@ -248,7 +310,8 @@ export default function CustomerCheckoutPage() {
                       value={expectedReturnAt}
                       minDateIso={expectedPickupAt}
                       maxAdvanceDays={MAX_ADVANCE_BOOKING_DAYS + MAX_RENTAL_DAYS}
-                      error={fieldErrors.expectedReturnAt}
+                      error={displayedReturnError}
+                      onManualErrorChange={setReturnManualError}
                       onChange={(iso) => {
                         setExpectedReturnAt(iso);
                         setFieldErrors((prev) => {
@@ -379,6 +442,7 @@ export default function CustomerCheckoutPage() {
               pricing={pricing}
               orderType="ONLINE"
               showPaymentProgress
+              invalidTimeRange={!isTimeRangeValid}
             />
 
             <Card

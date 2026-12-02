@@ -65,7 +65,6 @@ const MATRIX_BASE_PERMISSIONS: Record<MatrixRoleColumn, PermissionKey[]> = {
     'PROPOSE_CANCEL_ORDER',
     'VIEW_COSTUMES',
     'VIEW_CUSTOMERS',
-    'EDIT_CUSTOMER_PROFILE',
     'RECORD_PAYMENT',
     'CHANGE_OWN_PASSWORD',
     'VIEW_INTERNAL_NOTIFICATIONS',
@@ -76,18 +75,16 @@ const MATRIX_BASE_PERMISSIONS: Record<MatrixRoleColumn, PermissionKey[]> = {
     'MANAGE_COSTUMES',
     'VIEW_PROCESSING_COSTUMES',
     'UPDATE_PROCESSING_COSTUMES',
-    'VIEW_CUSTOMERS',
     'CONFIRM_HANDOVER',
     'CONFIRM_RETURN',
     'CHANGE_OWN_PASSWORD',
     'VIEW_INTERNAL_NOTIFICATIONS',
   ],
   ACCOUNTANT: [
-    // Lead chốt #10: Kế toán = Trưởng bộ phận Tài chính & Kế toán (không cấp lại MK khách)
+    // Lead chốt #10 + bảng Hồ sơ khách hàng: Kế toán không có mục menu Hồ sơ khách hàng
     'VIEW_ORDERS',
     'VIEW_COSTUMES',
     'VIEW_PROCESSING_COSTUMES',
-    'VIEW_CUSTOMERS',
     'RECORD_PAYMENT',
     'VIEW_RECONCILIATION',
     'PERFORM_RECONCILIATION',
@@ -97,7 +94,6 @@ const MATRIX_BASE_PERMISSIONS: Record<MatrixRoleColumn, PermissionKey[]> = {
   CASHIER: [
     'VIEW_ORDERS',
     'VIEW_COSTUMES',
-    'VIEW_CUSTOMERS',
     'RECORD_PAYMENT',
     'CHANGE_OWN_PASSWORD',
     'VIEW_INTERNAL_NOTIFICATIONS',
@@ -136,15 +132,12 @@ export function getPermissionsForStaff(
     for (const perm of inherited) {
       permissions.add(perm);
     }
-    // Chỉ Chủ cửa hàng và Trưởng bộ phận Kinh doanh được cấp lại MK khách & đề xuất/duyệt hủy đơn
+    // Chỉ Chủ cửa hàng và Trưởng bộ phận Kinh doanh mới có Hồ sơ khách hàng, cấp MK tạm & đề xuất/duyệt hủy
     if (department !== 'SALES_CS') {
+      permissions.delete('VIEW_CUSTOMERS');
       permissions.delete('ISSUE_CUSTOMER_TEMP_PASSWORD');
       permissions.delete('PROPOSE_CANCEL_ORDER');
       permissions.delete('APPROVE_CANCEL_ORDER');
-    }
-    // Lead chốt: Trưởng bộ phận Kho không có Hồ sơ khách hàng
-    if (department === 'WAREHOUSE_DELIVERY') {
-      permissions.delete('VIEW_CUSTOMERS');
     }
   }
 
@@ -190,7 +183,7 @@ export const INTERNAL_MENU_GROUPS: InternalMenuGroupConfig[] = [
       },
       {
         key: '/admin/costumes',
-        label: 'Mẫu trang phục',
+        label: 'Mẫu trang phục/phụ kiện',
         path: '/admin/costumes',
         requiredPermission: 'VIEW_COSTUMES',
       },
