@@ -277,7 +277,7 @@ export default function CostumeInventorySetupPage() {
         </span>
       ),
       key: 'size',
-      width: 220,
+      width: 180,
       render: (_, record, index) => {
         const err = fieldErrors[`row_${index}_size`];
         return (
@@ -319,7 +319,7 @@ export default function CostumeInventorySetupPage() {
         </span>
       ),
       key: 'total',
-      width: 240,
+      width: 180,
       render: (_, record, index) => {
         const err = fieldErrors[`row_${index}_total`];
         return (
@@ -347,7 +347,7 @@ export default function CostumeInventorySetupPage() {
       title: MESSAGES.costumes.inventorySetup.committedColumn,
       dataIndex: 'committedMin',
       key: 'committedMin',
-      width: 220,
+      width: 150,
       render: (val: number) => (
         <Typography.Text type="secondary">
           <strong>{val}</strong> {unitLabel}
@@ -364,6 +364,28 @@ export default function CostumeInventorySetupPage() {
           {val} {unitLabel}
         </Typography.Text>
       ),
+    },
+    {
+      title: MESSAGES.costumes.inventorySetup.availableColumn,
+      key: 'available',
+      width: 130,
+      render: (_, record) => {
+        if (record.total === null) {
+          return <Typography.Text type="secondary">—</Typography.Text>;
+        }
+        const available = record.total - record.committedMin - record.processingCount;
+        const color =
+          available > 0
+            ? token.colorSuccess
+            : available < 0
+              ? token.colorError
+              : token.colorTextSecondary;
+        return (
+          <Typography.Text strong style={{ color }}>
+            {available} {unitLabel}
+          </Typography.Text>
+        );
+      },
     },
     {
       title: MESSAGES.costumes.inventorySetup.actionColumn,

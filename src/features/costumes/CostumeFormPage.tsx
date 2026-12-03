@@ -87,6 +87,7 @@ export default function CostumeFormPage({ mode }: CostumeFormPageProps) {
   const { id } = useParams<{ id: string }>();
   const { staffUser } = useAuth();
   const [form] = Form.useForm<CostumeFormValues>();
+  const watchedName = Form.useWatch('name', form) ?? '';
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const isEdit = mode === 'edit';
@@ -424,6 +425,16 @@ export default function CostumeFormPage({ mode }: CostumeFormPageProps) {
           <Form.Item
             label={MESSAGES.costumes.form.nameLabel}
             name="name"
+            extra={
+              <div style={{ textAlign: 'right', marginTop: 2 }}>
+                <Typography.Text
+                  type={watchedName.length > MAX_COSTUME_NAME_LENGTH ? 'danger' : 'secondary'}
+                  style={{ fontSize: token.fontSizeSM }}
+                >
+                  {watchedName.length} / {MAX_COSTUME_NAME_LENGTH}
+                </Typography.Text>
+              </div>
+            }
             rules={[
               {
                 required: true,

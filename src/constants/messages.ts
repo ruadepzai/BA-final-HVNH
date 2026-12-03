@@ -351,6 +351,7 @@ export const MESSAGES = {
       totalColumn: 'Tổng số lượng',
       committedColumn: 'Đang vướng đơn',
       processingHintColumn: 'Đang xử lý',
+      availableColumn: 'Sẵn sàng',
       actionColumn: 'Thao tác',
       emptyRows: 'Chưa khai báo size nào. Nhấn "Thêm size" để bắt đầu.',
       decreaseReasonLabel: 'Lý do giảm số lượng',
