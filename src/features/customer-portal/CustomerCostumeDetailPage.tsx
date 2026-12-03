@@ -152,11 +152,12 @@ export default function CustomerCostumeDetailPage() {
       return;
     }
 
-    message.success({ content: MESSAGES.customerPortal.addedToCartToast, duration: 3 });
-
     if (mode === 'RENT_NOW') {
-      navigate('/cart');
+      navigate('/checkout');
+      return;
     }
+
+    message.success({ content: MESSAGES.customerPortal.addedToCartToast, duration: 3 });
   };
 
   return (
