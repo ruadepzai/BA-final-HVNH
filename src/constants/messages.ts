@@ -21,6 +21,7 @@ export const MESSAGES = {
     close: 'Đóng',
     back: 'Quay lại',
     retry: 'Thử lại',
+    clearFilters: 'Xóa bộ lọc',
     saveChanges: 'Lưu thay đổi',
     copy: 'Sao chép',
     copied: 'Đã sao chép',
@@ -69,6 +70,8 @@ export const MESSAGES = {
     lockReasonRequired: 'Vui lòng nhập lý do.',
     lockReasonMaxLength: 'Lý do tối đa 500 ký tự.',
     invalidDate: 'Ngày không hợp lệ.',
+    filterYearRange: (minYear: number, maxYear: number) =>
+      `Chỉ hỗ trợ lọc trong khoảng năm ${minYear} – ${maxYear}.`,
     toDateBeforeFromDate: 'Đến ngày không được trước Từ ngày.',
   },
 
@@ -358,7 +361,7 @@ export const MESSAGES = {
       sizeRequired: 'Vui lòng chọn size.',
       sizeInvalidForCategory: (isAccessory: boolean) =>
         isAccessory
-          ? 'Phụ kiện chỉ dùng size số (35–42) hoặc Freesize.'
+          ? 'Phụ kiện chỉ dùng size giày (37, 38, 39) hoặc Freesize.'
           : 'Trang phục chỉ dùng size XS, S, M, L, XL (không dùng Freesize hoặc size số).',
       sizeDuplicated: 'Size này đã tồn tại trong mẫu.',
       cannotDeleteBusySize: 'Không thể xóa size đang vướng đơn hoặc đang xử lý.',

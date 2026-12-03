@@ -10,6 +10,10 @@ export interface StepDateInputProps {
   error?: string | null;
   onChange: (ddMmYyyy: string) => void;
   disabled?: boolean;
+  /** Giới hạn năm nhỏ nhất cho bảng chọn lịch (VD: năm bắt đầu có hệ thống 2026) */
+  minYear?: number;
+  /** Giới hạn năm lớn nhất cho bảng chọn lịch (VD: năm hiện tại + 1 = 2027) */
+  maxYear?: number;
 }
 
 function splitDateParts(raw: string): { day: string; month: string; year: string } {
@@ -42,6 +46,8 @@ export function StepDateInput({
   error,
   onChange,
   disabled = false,
+  minYear,
+  maxYear,
 }: StepDateInputProps) {
   const { token } = theme.useToken();
   const [open, setOpen] = useState(false);
@@ -59,6 +65,16 @@ export function StepDateInput({
   }, [value]);
 
   const parsedDate = parseStrictVietnameseDate(value);
+  const isYearDisabled =
+    minYear !== undefined || maxYear !== undefined
+      ? (year: number) =>
+          (minYear !== undefined && year < minYear) ||
+          (maxYear !== undefined && year > maxYear)
+      : undefined;
+  const pickerSelectedDate =
+    parsedDate && (!isYearDisabled || !isYearDisabled(parsedDate.year()))
+      ? parsedDate
+      : null;
   const hasAnyValue = Boolean(dayText || monthText || yearText);
   const statusProp = error ? ('error' as const) : undefined;
 
@@ -137,7 +153,8 @@ export function StepDateInput({
           destroyOnHidden
           content={
             <StepDatePickerPanel
-              selectedDate={parsedDate}
+              selectedDate={pickerSelectedDate}
+              disabledYear={isYearDisabled}
               onSelectDate={(picked) => {
                 onChange(picked.format(DATE_DISPLAY_FORMAT));
                 setOpen(false);

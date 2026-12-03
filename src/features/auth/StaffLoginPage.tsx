@@ -273,7 +273,7 @@ export default function StaffLoginPage() {
                   <Space wrap size={token.paddingSM}>
                     <Typography.Text strong>{preset.fullName}</Typography.Text>
                     <Typography.Text type="secondary">
-                      ({preset.employeeCode} · {preset.phone})
+                      ({preset.employeeCode} · {preset.phone} · MK: {preset.demoPassword})
                     </Typography.Text>
                     <Tag color={preset.status === 'LOCKED' ? 'error' : 'processing'}>
                       {preset.scenarioTag ?? getRoleDisplayLabel(preset.department, preset.role)}

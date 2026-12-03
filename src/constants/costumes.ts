@@ -28,18 +28,8 @@ export const ALL_ADMIN_COSTUME_CATEGORIES: CostumeCategory[] = [
 /** Size chuẩn cho 5 loại trang phục (không có Freesize và không có size giày số). */
 export const CLOTHING_SIZES: string[] = ['XS', 'S', 'M', 'L', 'XL'];
 
-/** Size chuẩn cho loại Phụ kiện (size số giày + Freesize). */
-export const ACCESSORY_SIZES: string[] = [
-  '35',
-  '36',
-  '37',
-  '38',
-  '39',
-  '40',
-  '41',
-  '42',
-  'Freesize',
-];
+/** Size chuẩn cho loại Phụ kiện (chỉ size giày 37, 38, 39 + Freesize). */
+export const ACCESSORY_SIZES: string[] = ['37', '38', '39', 'Freesize'];
 
 /** Toàn bộ danh sách size hiển thị khi chọn "Tất cả loại". */
 export const ALL_FILTER_SIZES: string[] = [...CLOTHING_SIZES, ...ACCESSORY_SIZES];
@@ -77,9 +67,8 @@ export function isSizeAllowedForCategory(
   const normalized = size.trim().toLowerCase();
   if (isAccessoryCategory(category)) {
     return (
-      normalized === 'freesize' ||
       normalized === 'free' ||
-      /^\d{2}$/.test(normalized)
+      ACCESSORY_SIZES.some((s) => s.toLowerCase() === normalized)
     );
   }
   return CLOTHING_SIZES.some((s) => s.toLowerCase() === normalized);

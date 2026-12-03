@@ -56,47 +56,22 @@ function parseManualDate(dayText: string, monthText: string, yearText: string): 
   return candidate;
 }
 
-function detectImmediateManualFormatError(
+function detectCompletedManualDateError(
   dayText: string,
   monthText: string,
   yearText: string,
-  requireComplete: boolean,
 ): string | null {
   const dTrim = dayText.trim();
   const mTrim = monthText.trim();
   const yTrim = yearText.trim();
 
-  // Trống hoàn toàn → không phải lỗi định dạng (lỗi bắt buộc chỉ hiện khi submit)
-  if (!dTrim && !mTrim && !yTrim) return null;
+  // Chỉ báo lỗi realtime sau khi người dùng đã điền đủ cả 3 ô Ngày, Tháng và Năm (4 chữ số)
+  if (!dTrim || !mTrim || yTrim.length < 4) {
+    return null;
+  }
 
-  // Chứa ký tự không phải chữ số
-  if (
-    (dTrim && !/^\d+$/.test(dTrim)) ||
-    (mTrim && !/^\d+$/.test(mTrim)) ||
-    (yTrim && !/^\d+$/.test(yTrim))
-  ) {
+  if (!parseManualDate(dTrim, mTrim, yTrim)) {
     return MESSAGES.validation.invalidDate;
-  }
-
-  // Kiểm tra nhanh phạm vi số ngay khi gõ
-  if (dTrim) {
-    const dNum = Number(dTrim);
-    if (dNum > 31 || (dTrim.length === 2 && dNum === 0)) {
-      return MESSAGES.validation.invalidDate;
-    }
-  }
-  if (mTrim) {
-    const mNum = Number(mTrim);
-    if (mNum > 12 || (mTrim.length === 2 && mNum === 0)) {
-      return MESSAGES.validation.invalidDate;
-    }
-  }
-
-  // Đã gõ đủ 3 ô (năm đủ 4 chữ số) hoặc blur mà vẫn không thành ngày hợp lệ (VD: 31/02/2026)
-  if ((dTrim && mTrim && yTrim.length === 4) || requireComplete) {
-    if (!parseManualDate(dTrim, mTrim, yTrim)) {
-      return MESSAGES.validation.invalidDate;
-    }
   }
 
   return null;
@@ -231,7 +206,6 @@ export function RentalDateTimePicker({
     nextMonth: string,
     nextYear: string,
     nextTime: string | undefined,
-    requireComplete = false,
   ) => {
     const dTrim = nextDay.trim();
     const mTrim = nextMonth.trim();
@@ -243,21 +217,16 @@ export function RentalDateTimePicker({
       return;
     }
 
-    const immediateErr = detectImmediateManualFormatError(
-      nextDay,
-      nextMonth,
-      nextYear,
-      requireComplete,
-    );
-    if (immediateErr) {
-      reportManualError(immediateErr);
+    const completedErr = detectCompletedManualDateError(nextDay, nextMonth, nextYear);
+    if (completedErr) {
+      reportManualError(completedErr);
       emitValue(null);
       return;
     }
 
     const candidate = parseManualDate(nextDay, nextMonth, nextYear);
     if (!candidate) {
-      // Đang gõ dở các ô hợp lệ nhưng chưa đủ ngày/tháng/năm → xóa ISO cũ để khối tiền không giữ giá trị cũ
+      // Đang điền dở Ngày/Tháng/Năm → chưa báo lỗi realtime, xóa ISO cũ để khối tiền không giữ giá trị cũ
       reportManualError(null);
       emitValue(null);
       return;
@@ -278,15 +247,6 @@ export function RentalDateTimePicker({
   const displayedError = manualError ?? error;
   const statusProp = displayedError ? ('error' as const) : undefined;
 
-  const handleManualBlur = () => {
-    // Khi rời khỏi nhóm ô nếu đã gõ một phần mà chưa thành ngày hợp lệ -> báo lỗi ngay
-    const err = detectImmediateManualFormatError(dayText, monthText, yearText, true);
-    if (err) {
-      reportManualError(err);
-      emitValue(null);
-    }
-  };
-
   return (
     <div>
       <Flex align="center" gap={6} wrap>
@@ -297,7 +257,6 @@ export function RentalDateTimePicker({
             setDayText(v);
             tryCommitManual(v, monthText, yearText, timeSlot);
           }}
-          onBlur={handleManualBlur}
           placeholder="Ngày"
           maxLength={2}
           disabled={disabled}
@@ -313,7 +272,6 @@ export function RentalDateTimePicker({
             setMonthText(v);
             tryCommitManual(dayText, v, yearText, timeSlot);
           }}
-          onBlur={handleManualBlur}
           placeholder="Tháng"
           maxLength={2}
           disabled={disabled}
@@ -329,7 +287,6 @@ export function RentalDateTimePicker({
             setYearText(v);
             tryCommitManual(dayText, monthText, v, timeSlot);
           }}
-          onBlur={handleManualBlur}
           placeholder="Năm"
           maxLength={4}
           disabled={disabled}

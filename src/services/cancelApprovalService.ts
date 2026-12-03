@@ -16,7 +16,7 @@ import {
   pushInternalNotification,
 } from './notificationHooks';
 
-export const CANCEL_REQUEST_PAGE_SIZE = 20; // AC 4.4.3 AC2: 20 dòng mỗi trang
+export const CANCEL_REQUEST_PAGE_SIZE = 10; // Đồng bộ 10 dòng mỗi trang trên toàn hệ thống
 
 /**
  * Kiểm tra thẩm quyền duyệt yêu cầu hủy đơn kinh doanh (4.4.3):

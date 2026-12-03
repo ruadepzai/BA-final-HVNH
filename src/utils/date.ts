@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
+import { MESSAGES } from '@/constants/messages';
 
 dayjs.extend(customParseFormat);
 
@@ -24,14 +25,91 @@ export function formatDateTime(isoString: string): string {
 }
 
 /**
- * Kiểm tra chuỗi ngày nhập tay theo đúng định dạng dd/mm/yyyy và có tồn tại trên lịch không.
+ * Kiểm tra chuỗi ngày nhập tay theo định dạng dd/mm/yyyy (hỗ trợ 1–2 chữ số cho ngày/tháng, 4 chữ số cho năm)
+ * và có tồn tại trên lịch không.
  */
 export function parseStrictVietnameseDate(input: string): dayjs.Dayjs | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
-  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(trimmed)) return null;
-  const parsed = dayjs(trimmed, DATE_DISPLAY_FORMAT, true);
-  return parsed.isValid() ? parsed : null;
+  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(trimmed);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const parsed = dayjs().year(year).month(month - 1).date(day).startOf('day');
+  if (
+    !parsed.isValid() ||
+    parsed.year() !== year ||
+    parsed.month() !== month - 1 ||
+    parsed.date() !== day
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
+/**
+ * Kiểm tra chuỗi ngày từ 3 ô Ngày/Tháng/Năm đã được người dùng điền đủ cả 3 ô (năm đủ 4 chữ số) chưa.
+ */
+export function isCompleteDateInput(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  const parts = trimmed.split('/');
+  if (parts.length !== 3) return false;
+  const [d, m, y] = parts.map((p) => p.trim());
+  return d.length > 0 && m.length > 0 && y.length === 4;
+}
+
+export interface FilterDateValidationOptions {
+  minYear?: number;
+  maxYear?: number;
+  /** true khi bấm Tìm kiếm (bắt lỗi cả ngày điền dở), false khi kiểm tra realtime (đợi điền đủ ngày/tháng/năm) */
+  requireComplete?: boolean;
+}
+
+export function validateSingleFilterDate(
+  raw: string,
+  options: FilterDateValidationOptions = {},
+): { error: string | null; parsed: dayjs.Dayjs | null } {
+  const trimmed = raw.trim();
+  if (!trimmed) return { error: null, parsed: null };
+
+  const ready = options.requireComplete ? true : isCompleteDateInput(trimmed);
+  if (!ready) return { error: null, parsed: null };
+
+  const parsed = parseStrictVietnameseDate(trimmed);
+  if (!parsed) {
+    return { error: MESSAGES.validation.invalidDate, parsed: null };
+  }
+  if (
+    options.minYear !== undefined &&
+    options.maxYear !== undefined &&
+    (parsed.year() < options.minYear || parsed.year() > options.maxYear)
+  ) {
+    return {
+      error: MESSAGES.validation.filterYearRange(options.minYear, options.maxYear),
+      parsed: null,
+    };
+  }
+  return { error: null, parsed };
+}
+
+export function validateFilterDateRange(
+  fromRaw: string,
+  toRaw: string,
+  options: FilterDateValidationOptions = {},
+): { fromError: string | null; toError: string | null } {
+  const fromRes = validateSingleFilterDate(fromRaw, options);
+  const toRes = validateSingleFilterDate(toRaw, options);
+
+  let toError = toRes.error;
+  if (!fromRes.error && !toError && fromRes.parsed && toRes.parsed) {
+    if (toRes.parsed.isBefore(fromRes.parsed, 'day')) {
+      toError = MESSAGES.validation.toDateBeforeFromDate;
+    }
+  }
+  return { fromError: fromRes.error, toError };
 }
 
 /**

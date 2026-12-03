@@ -26,7 +26,7 @@ import type { AuditEventType, AuditLogEntry } from '@/types/auditLog';
 import {
   formatAuditTimestamp,
   getDefaultAuditDateRange,
-  parseStrictVietnameseDate,
+  validateFilterDateRange,
 } from '@/utils/date';
 
 interface AppliedAuditFilter {
@@ -122,31 +122,30 @@ export default function AuditLogListPage() {
     void fetchLogs(page, appliedFilter, simulateError);
   }, [fetchLogs, page, appliedFilter, simulateError]);
 
-  const handleSearchSubmit = () => {
-    let nextFromErr: string | null = null;
-    let nextToErr: string | null = null;
+  // Báo lỗi realtime cho Từ ngày / Đến ngày ngay sau khi điền đủ Ngày/Tháng/Năm (4 chữ số)
+  const liveDateErrors = useMemo(
+    () =>
+      validateFilterDateRange(fromDateInput, toDateInput, {
+        requireComplete: false,
+      }),
+    [fromDateInput, toDateInput],
+  );
 
+  const displayedFromDateError = liveDateErrors.fromError ?? fromDateError;
+  const displayedToDateError = liveDateErrors.toError ?? toDateError;
+
+  const handleSearchSubmit = () => {
     const trimmedFrom = fromDateInput.trim();
     const trimmedTo = toDateInput.trim();
+    const submitErrors = validateFilterDateRange(trimmedFrom, trimmedTo, {
+      requireComplete: true,
+    });
 
-    const parsedFrom = trimmedFrom ? parseStrictVietnameseDate(trimmedFrom) : null;
-    const parsedTo = trimmedTo ? parseStrictVietnameseDate(trimmedTo) : null;
-
-    if (trimmedFrom && !parsedFrom) {
-      nextFromErr = MESSAGES.validation.invalidDate;
-    }
-    if (trimmedTo && !parsedTo) {
-      nextToErr = MESSAGES.validation.invalidDate;
-    }
-    if (!nextFromErr && !nextToErr && parsedFrom && parsedTo && parsedTo.isBefore(parsedFrom, 'day')) {
-      nextToErr = MESSAGES.validation.toDateBeforeFromDate;
-    }
-
-    setFromDateError(nextFromErr);
-    setToDateError(nextToErr);
+    setFromDateError(submitErrors.fromError);
+    setToDateError(submitErrors.toError);
 
     // AC 2.1.3 mục 4.3: Có lỗi ngày thì không truy vấn
-    if (nextFromErr || nextToErr) {
+    if (submitErrors.fromError || submitErrors.toError) {
       return;
     }
 
@@ -248,17 +247,18 @@ export default function AuditLogListPage() {
           <StepDateInput
             label={MESSAGES.auditLogs.fromDateLabel}
             value={fromDateInput}
-            error={fromDateError}
+            error={displayedFromDateError}
             onChange={(val) => {
               setFromDateInput(val);
               setFromDateError(null);
+              setToDateError(null);
             }}
           />
 
           <StepDateInput
             label={MESSAGES.auditLogs.toDateLabel}
             value={toDateInput}
-            error={toDateError}
+            error={displayedToDateError}
             onChange={(val) => {
               setToDateInput(val);
               setToDateError(null);

@@ -22,7 +22,7 @@ import {
 } from './depositService';
 import { mockDb } from './mockDb';
 
-export const RECONCILIATION_PAGE_SIZE = 20; // AC 5.1.2 AC2: 20 dòng mỗi trang
+export const RECONCILIATION_PAGE_SIZE = 10; // Đồng bộ 10 dòng mỗi trang trên toàn hệ thống
 
 function assertStaffPermission(
   callerId: string,

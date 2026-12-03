@@ -13,7 +13,7 @@ import {
   theme,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DataTable, SearchInput, StepDateInput } from '@/components';
 import { MESSAGES } from '@/constants/messages';
 import { useAuth } from '@/contexts/useAuth';
@@ -26,7 +26,7 @@ import type {
   ReconciliationTransaction,
   ReconciliationTransactionStatus,
 } from '@/types/payment';
-import { formatDateTime, parseStrictVietnameseDate } from '@/utils/date';
+import { formatDateTime, validateSingleFilterDate } from '@/utils/date';
 import { formatVndNumber } from '@/utils/string';
 import { MAX_SEARCH_KEYWORD_LENGTH } from '@/utils/validation';
 import { ReconcileTransactionModal } from './ReconcileTransactionModal';
@@ -116,6 +116,13 @@ export default function ReconciliationPage() {
     void fetchTransactions(page, appliedKeyword, appliedStatus, appliedDate, simulateError);
   }, [fetchTransactions, page, appliedKeyword, appliedStatus, appliedDate, simulateError]);
 
+  // Báo lỗi realtime cho Ngày giao dịch ngay sau khi điền đủ Ngày/Tháng/Năm (4 chữ số)
+  const liveDateError = useMemo(
+    () => validateSingleFilterDate(dateInput, { requireComplete: false }).error,
+    [dateInput],
+  );
+  const displayedDateError = liveDateError ?? dateError;
+
   const handleSearch = () => {
     let hasErr = false;
     if (keywordInput.length > MAX_SEARCH_KEYWORD_LENGTH) {
@@ -126,11 +133,12 @@ export default function ReconciliationPage() {
     }
 
     const trimmedDate = dateInput.trim();
-    if (trimmedDate && !parseStrictVietnameseDate(trimmedDate)) {
-      setDateError(MESSAGES.validation.invalidDate);
+    const submitDateErr = validateSingleFilterDate(trimmedDate, {
+      requireComplete: true,
+    }).error;
+    setDateError(submitDateErr);
+    if (submitDateErr) {
       hasErr = true;
-    } else {
-      setDateError(null);
     }
 
     if (hasErr) return;
@@ -337,7 +345,7 @@ export default function ReconciliationPage() {
           <StepDateInput
             label="Ngày giao dịch"
             value={dateInput}
-            error={dateError}
+            error={displayedDateError}
             onChange={(val) => {
               setDateInput(val);
               setDateError(null);

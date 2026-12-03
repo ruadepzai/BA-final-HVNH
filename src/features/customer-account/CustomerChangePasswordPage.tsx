@@ -29,12 +29,17 @@ export default function CustomerChangePasswordPage({
   const { token } = theme.useToken();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { changeOwnCustomerPassword } = useAuth();
+  const { changeOwnCustomerPassword, logoutCustomer } = useAuth();
   const [form] = Form.useForm<ChangePasswordFormValues>();
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const redirectTo = searchParams.get('redirect') || '/';
+
+  const handleForcedLogout = () => {
+    logoutCustomer();
+    navigate('/login', { replace: true });
+  };
 
   const handleFinish = async (values: ChangePasswordFormValues) => {
     if (submitting) return;
@@ -183,8 +188,16 @@ export default function CustomerChangePasswordPage({
               />
             </Form.Item>
 
-            <Flex justify="end" gap={token.paddingSM}>
-              {!forced && (
+            <Flex justify={forced ? 'space-between' : 'end'} gap={token.paddingSM}>
+              {forced ? (
+                <Button
+                  type="default"
+                  disabled={submitting}
+                  onClick={handleForcedLogout}
+                >
+                  {MESSAGES.layout.customer.logout}
+                </Button>
+              ) : (
                 <Button
                   type="default"
                   disabled={submitting}
@@ -196,7 +209,6 @@ export default function CustomerChangePasswordPage({
               <Button
                 type="primary"
                 htmlType="submit"
-                block={forced}
                 loading={submitting}
               >
                 {MESSAGES.customerAccount.changePasswordButton}

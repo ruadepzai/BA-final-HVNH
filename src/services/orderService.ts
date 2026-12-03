@@ -37,7 +37,7 @@ import {
   getOrderPaymentsSync,
 } from './paymentService';
 
-export const INTERNAL_ORDER_PAGE_SIZE = 20; // AC 4.3.4 Wireframe 7: 20 dòng mỗi trang
+export const INTERNAL_ORDER_PAGE_SIZE = 10; // Đồng bộ 10 dòng mỗi trang trên toàn hệ thống
 
 function assertStaffWithPermission(
   callerId: string,

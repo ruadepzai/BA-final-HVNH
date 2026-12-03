@@ -26,11 +26,16 @@ export interface ChangePasswordPageProps {
 export default function ChangePasswordPage({ forced = false }: ChangePasswordPageProps) {
   const { token } = theme.useToken();
   const navigate = useNavigate();
-  const { changeOwnPassword } = useAuth();
+  const { staffUser, changeOwnPassword, logoutStaff } = useAuth();
   const [form] = Form.useForm<ChangePasswordFormValues>();
   const [submitting, setSubmitting] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const handleForcedLogout = () => {
+    logoutStaff();
+    navigate('/admin/login', { replace: true });
+  };
 
   const handleFinish = async (values: ChangePasswordFormValues) => {
     setBannerError(null);
@@ -99,7 +104,9 @@ export default function ChangePasswordPage({ forced = false }: ChangePasswordPag
             {MESSAGES.changePassword.pageTitle}
           </Typography.Title>
           <Typography.Text type="secondary">
-            {MESSAGES.changePassword.pageSubtitle}
+            {forced && staffUser
+              ? `${staffUser.fullName} (${staffUser.employeeCode} · ${staffUser.phone})`
+              : MESSAGES.changePassword.pageSubtitle}
           </Typography.Text>
         </div>
 
@@ -187,8 +194,16 @@ export default function ChangePasswordPage({ forced = false }: ChangePasswordPag
               />
             </Form.Item>
 
-            <Flex justify="end" gap={token.paddingSM}>
-              {!forced && (
+            <Flex justify={forced ? 'space-between' : 'end'} gap={token.paddingSM}>
+              {forced ? (
+                <Button
+                  type="default"
+                  disabled={submitting}
+                  onClick={handleForcedLogout}
+                >
+                  {MESSAGES.layout.internal.menuLogout}
+                </Button>
+              ) : (
                 <Button
                   type="default"
                   disabled={submitting}

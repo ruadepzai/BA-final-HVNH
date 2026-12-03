@@ -13,7 +13,7 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { DataTable, SearchInput, StatusTag, StepDateInput } from '@/components';
 import { MESSAGES } from '@/constants/messages';
@@ -35,7 +35,7 @@ import type { RentalOrderRecord } from '@/types/handover';
 import {
   DATE_DISPLAY_FORMAT,
   formatDateTime,
-  parseStrictVietnameseDate,
+  validateFilterDateRange,
 } from '@/utils/date';
 import { formatVndNumber } from '@/utils/string';
 import { MAX_SEARCH_KEYWORD_LENGTH } from '@/utils/validation';
@@ -96,6 +96,10 @@ export default function OrderListPage() {
   }, [canApproveCancel, tabParam]);
 
   const todayStr = useMemo(() => dayjs().format(DATE_DISPLAY_FORMAT), []);
+  // Chỉ cho lọc trong khoảng từ năm bắt đầu có hệ thống (2026) đến năm kế tiếp tính từ hôm nay (2027)
+  const minFilterYear = useMemo(() => Math.min(2026, dayjs().year()), []);
+  const maxFilterYear = useMemo(() => dayjs().year() + 1, []);
+  const skipNextInitialSyncRef = useRef(false);
 
   // Đọc điều kiện lọc sẵn từ đường dẫn thông báo 7.1.2 (AC 4.3.4 AC5)
   const initialFilter = useMemo<AppliedOrderFilter>(() => {
@@ -146,6 +150,10 @@ export default function OrderListPage() {
   const [appliedFilter, setAppliedFilter] = useState<AppliedOrderFilter>(initialFilter);
 
   useEffect(() => {
+    if (skipNextInitialSyncRef.current) {
+      skipNextInitialSyncRef.current = false;
+      return;
+    }
     setKeywordInput(initialFilter.keyword);
     setStatusInput(initialFilter.status);
     setDateFieldInput(initialFilter.dateField);
@@ -206,6 +214,20 @@ export default function OrderListPage() {
     void fetchOrders(page, appliedFilter, simulateError);
   }, [fetchOrders, page, appliedFilter, simulateError]);
 
+  // Báo lỗi realtime cho Từ ngày / Đến ngày ngay sau khi điền đủ Ngày/Tháng/Năm (4 chữ số)
+  const liveDateErrors = useMemo(
+    () =>
+      validateFilterDateRange(fromDateInput, toDateInput, {
+        minYear: minFilterYear,
+        maxYear: maxFilterYear,
+        requireComplete: false,
+      }),
+    [fromDateInput, toDateInput, minFilterYear, maxFilterYear],
+  );
+
+  const displayedFromDateError = liveDateErrors.fromError ?? fromDateError;
+  const displayedToDateError = liveDateErrors.toError ?? toDateError;
+
   const handleSearch = () => {
     let hasErr = false;
 
@@ -218,24 +240,16 @@ export default function OrderListPage() {
 
     const trimmedFrom = fromDateInput.trim();
     const trimmedTo = toDateInput.trim();
-    const parsedFrom = trimmedFrom ? parseStrictVietnameseDate(trimmedFrom) : null;
-    const parsedTo = trimmedTo ? parseStrictVietnameseDate(trimmedTo) : null;
+    const submitDateErrors = validateFilterDateRange(trimmedFrom, trimmedTo, {
+      minYear: minFilterYear,
+      maxYear: maxFilterYear,
+      requireComplete: true,
+    });
 
-    if (trimmedFrom && !parsedFrom) {
-      setFromDateError(MESSAGES.validation.invalidDate);
+    setFromDateError(submitDateErrors.fromError);
+    setToDateError(submitDateErrors.toError);
+    if (submitDateErrors.fromError || submitDateErrors.toError) {
       hasErr = true;
-    } else {
-      setFromDateError(null);
-    }
-
-    if (trimmedTo && !parsedTo) {
-      setToDateError(MESSAGES.validation.invalidDate);
-      hasErr = true;
-    } else if (parsedFrom && parsedTo && parsedTo.isBefore(parsedFrom, 'day')) {
-      setToDateError(MESSAGES.validation.toDateBeforeFromDate);
-      hasErr = true;
-    } else {
-      setToDateError(null);
     }
 
     if (hasErr) return;
@@ -248,6 +262,38 @@ export default function OrderListPage() {
       fromDate: trimmedFrom,
       toDate: trimmedTo,
     });
+  };
+
+  const handleClearFilters = () => {
+    setKeywordInput('');
+    setKeywordError(null);
+    setStatusInput('ALL');
+    setDateFieldInput('PICKUP');
+    setFromDateInput('');
+    setToDateInput('');
+    setFromDateError(null);
+    setToDateError(null);
+    setPage(1);
+    setAppliedFilter({
+      keyword: '',
+      status: 'ALL',
+      dateField: 'PICKUP',
+      fromDate: '',
+      toDate: '',
+    });
+
+    if (
+      searchParams.has('status') ||
+      searchParams.has('pickupDate') ||
+      searchParams.has('returnDate')
+    ) {
+      skipNextInitialSyncRef.current = true;
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('status');
+      nextParams.delete('pickupDate');
+      nextParams.delete('returnDate');
+      setSearchParams(nextParams, { replace: true });
+    }
   };
 
   const handleKeywordChange = (value: string) => {
@@ -354,81 +400,93 @@ export default function OrderListPage() {
     <Flex vertical gap={token.padding}>
       {/* Bộ lọc tìm kiếm đơn thuê */}
       <Card styles={{ body: { padding: token.padding } }}>
-        <Flex wrap gap={token.paddingSM} align="flex-start">
-          <div style={{ flex: '1 1 240px', maxWidth: 320 }}>
-            <Typography.Text
-              type="secondary"
-              style={{ display: 'block', fontSize: token.fontSizeSM, marginBottom: 4 }}
-            >
-              Từ khóa
-            </Typography.Text>
-            <SearchInput
-              value={keywordInput}
-              onChange={handleKeywordChange}
-              onSearch={handleSearch}
-              placeholder={MESSAGES.orders.searchPlaceholder}
-              error={keywordError}
+        <Flex vertical gap={token.paddingSM}>
+          <Flex wrap gap={token.paddingSM} align="flex-start">
+            <div style={{ flex: '1 1 280px' }}>
+              <Typography.Text
+                type="secondary"
+                style={{ display: 'block', fontSize: token.fontSizeSM, marginBottom: 4 }}
+              >
+                Từ khóa
+              </Typography.Text>
+              <SearchInput
+                value={keywordInput}
+                onChange={handleKeywordChange}
+                onSearch={handleSearch}
+                placeholder={MESSAGES.orders.searchPlaceholder}
+                error={keywordError}
+              />
+            </div>
+
+            <div style={{ width: 200 }}>
+              <Typography.Text
+                type="secondary"
+                style={{ display: 'block', fontSize: token.fontSizeSM, marginBottom: 4 }}
+              >
+                Trạng thái
+              </Typography.Text>
+              <Select
+                value={statusInput}
+                options={statusOptions}
+                onChange={(val) => setStatusInput(val)}
+                style={{ width: '100%' }}
+              />
+            </div>
+
+            <div style={{ width: 150 }}>
+              <Typography.Text
+                type="secondary"
+                style={{ display: 'block', fontSize: token.fontSizeSM, marginBottom: 4 }}
+              >
+                Ngày
+              </Typography.Text>
+              <Select<OrderDateFilterField>
+                value={dateFieldInput}
+                options={[
+                  { value: 'PICKUP', label: 'Ngày nhận' },
+                  { value: 'RETURN', label: 'Ngày trả' },
+                ]}
+                onChange={(val) => setDateFieldInput(val)}
+                style={{ width: '100%' }}
+              />
+            </div>
+          </Flex>
+
+          <Flex wrap gap={token.paddingSM} align="flex-start">
+            <StepDateInput
+              label={MESSAGES.auditLogs.fromDateLabel}
+              value={fromDateInput}
+              error={displayedFromDateError}
+              minYear={minFilterYear}
+              maxYear={maxFilterYear}
+              onChange={(val) => {
+                setFromDateInput(val);
+                setFromDateError(null);
+                setToDateError(null);
+              }}
             />
-          </div>
 
-          <div style={{ width: 175 }}>
-            <Typography.Text
-              type="secondary"
-              style={{ display: 'block', fontSize: token.fontSizeSM, marginBottom: 4 }}
-            >
-              Trạng thái
-            </Typography.Text>
-            <Select
-              value={statusInput}
-              options={statusOptions}
-              onChange={(val) => setStatusInput(val)}
-              style={{ width: '100%' }}
+            <StepDateInput
+              label={MESSAGES.auditLogs.toDateLabel}
+              value={toDateInput}
+              error={displayedToDateError}
+              minYear={minFilterYear}
+              maxYear={maxFilterYear}
+              onChange={(val) => {
+                setToDateInput(val);
+                setToDateError(null);
+              }}
             />
-          </div>
 
-          <div style={{ width: 135 }}>
-            <Typography.Text
-              type="secondary"
-              style={{ display: 'block', fontSize: token.fontSizeSM, marginBottom: 4 }}
-            >
-              Ngày
-            </Typography.Text>
-            <Select<OrderDateFilterField>
-              value={dateFieldInput}
-              options={[
-                { value: 'PICKUP', label: 'Ngày nhận' },
-                { value: 'RETURN', label: 'Ngày trả' },
-              ]}
-              onChange={(val) => setDateFieldInput(val)}
-              style={{ width: '100%' }}
-            />
-          </div>
-
-          <StepDateInput
-            label={MESSAGES.auditLogs.fromDateLabel}
-            value={fromDateInput}
-            error={fromDateError}
-            onChange={(val) => {
-              setFromDateInput(val);
-              setFromDateError(null);
-            }}
-          />
-
-          <StepDateInput
-            label={MESSAGES.auditLogs.toDateLabel}
-            value={toDateInput}
-            error={toDateError}
-            onChange={(val) => {
-              setToDateInput(val);
-              setToDateError(null);
-            }}
-          />
-
-          <div style={{ paddingTop: 22 }}>
-            <Button type="primary" onClick={handleSearch}>
-              {MESSAGES.common.search}
-            </Button>
-          </div>
+            <Flex gap={token.paddingXS} style={{ paddingTop: 22 }}>
+              <Button type="primary" onClick={handleSearch}>
+                {MESSAGES.common.search}
+              </Button>
+              <Button type="default" onClick={handleClearFilters}>
+                {MESSAGES.common.clearFilters}
+              </Button>
+            </Flex>
+          </Flex>
         </Flex>
       </Card>
 
