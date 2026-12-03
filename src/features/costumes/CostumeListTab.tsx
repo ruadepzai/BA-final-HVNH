@@ -223,7 +223,7 @@ export function CostumeListTab({
     {
       title: MESSAGES.costumes.columns.image,
       key: 'image',
-      width: 72,
+      width: 64,
       render: (_, record) => {
         const thumb = record.images[0]?.url;
         return thumb ? (
@@ -231,8 +231,8 @@ export function CostumeListTab({
             src={thumb}
             alt={record.name}
             style={{
-              width: 48,
-              height: 48,
+              width: 44,
+              height: 44,
               objectFit: 'cover',
               borderRadius: token.borderRadius,
               border: `1px solid ${token.colorBorder}`,
@@ -244,8 +244,8 @@ export function CostumeListTab({
             align="center"
             justify="center"
             style={{
-              width: 48,
-              height: 48,
+              width: 44,
+              height: 44,
               borderRadius: token.borderRadius,
               backgroundColor: token.colorBgContainerDisabled,
               color: token.colorTextSecondary,
@@ -260,14 +260,14 @@ export function CostumeListTab({
       title: MESSAGES.costumes.columns.code,
       dataIndex: 'code',
       key: 'code',
-      width: 110,
+      width: 96,
       render: (code: string) => <Typography.Text strong>{code}</Typography.Text>,
     },
     {
       title: MESSAGES.costumes.columns.name,
       dataIndex: 'name',
       key: 'name',
-      width: 240,
+      width: 170,
       render: (name: string, record) => (
         <Button
           type="link"
@@ -282,36 +282,40 @@ export function CostumeListTab({
       title: MESSAGES.costumes.columns.category,
       dataIndex: 'category',
       key: 'category',
-      width: 150,
+      width: 115,
       render: (cat: CostumeCategory) => COSTUME_CATEGORY_LABELS[cat],
     },
     {
       title: MESSAGES.costumes.columns.pricePerDay,
       dataIndex: 'pricePerDay',
       key: 'pricePerDay',
-      width: 145,
+      width: 130,
       align: 'right',
       render: (val: number) => (
-        <Typography.Text strong>{formatPricePerDay(val)}</Typography.Text>
+        <Typography.Text strong style={{ whiteSpace: 'nowrap' }}>
+          {formatPricePerDay(val)}
+        </Typography.Text>
       ),
     },
     {
       title: MESSAGES.costumes.columns.deposit,
       dataIndex: 'depositAmount',
       key: 'depositAmount',
-      width: 135,
+      width: 115,
       align: 'right',
-      render: (val: number) => `${formatVndNumber(val)} đ`,
+      render: (val: number) => (
+        <span style={{ whiteSpace: 'nowrap' }}>{formatVndNumber(val)} đ</span>
+      ),
     },
     {
       title: MESSAGES.costumes.columns.stockStatus,
       key: 'stockStatus',
-      width: 155,
+      width: 145,
       render: (_, record) => (
         <Flex vertical gap={2}>
-          <Space size={6}>
+          <Space size={4}>
             <StockTag status={record.stockStatus} />
-            <Typography.Text style={{ fontSize: token.fontSizeSM }}>
+            <Typography.Text style={{ fontSize: token.fontSizeSM, whiteSpace: 'nowrap' }}>
               ({record.totalAvailable}/{record.totalQuantity}{' '}
               {getCostumeUnitLabel(record.category, record.name)})
             </Typography.Text>
@@ -327,14 +331,14 @@ export function CostumeListTab({
     {
       title: MESSAGES.costumes.columns.actions,
       key: 'actions',
-      width: 280,
+      width: 245,
       render: (_, record) => {
         const hasExistingSizes = record.sizes.length > 0;
         const canAccessInventorySetup = hasExistingSizes
           ? canEditCostumeInfo
           : canManageCostumes;
         return (
-          <Flex align="center" gap={12} wrap={false}>
+          <Flex align="center" gap={10} wrap={false}>
             <Button
               type="link"
               size="small"

@@ -195,7 +195,6 @@ export function CostumeInventoryTab({
     {
       title: MESSAGES.costumes.pageTitle,
       key: 'costume',
-      width: 280,
       render: (_, record) => (
         <Flex align="center" gap={token.paddingSM}>
           {record.thumbnailUrl ? (
@@ -242,21 +241,21 @@ export function CostumeInventoryTab({
       title: MESSAGES.costumes.columns.category,
       dataIndex: 'category',
       key: 'category',
-      width: 145,
+      width: 120,
       render: (cat: CostumeCategory) => COSTUME_CATEGORY_LABELS[cat],
     },
     {
       title: MESSAGES.costumes.columns.size,
       dataIndex: 'size',
       key: 'size',
-      width: 90,
+      width: 76,
       render: (size: string) => <Tag style={{ marginInlineEnd: 0 }}>{size}</Tag>,
     },
     {
       title: MESSAGES.costumes.columns.total,
       dataIndex: 'total',
       key: 'total',
-      width: 110,
+      width: 88,
       align: 'right',
       render: (val: number) => <Typography.Text strong>{val}</Typography.Text>,
     },
@@ -264,7 +263,7 @@ export function CostumeInventoryTab({
       title: MESSAGES.costumes.columns.available,
       dataIndex: 'available',
       key: 'available',
-      width: 145,
+      width: 112,
       align: 'right',
       render: (val: number) =>
         val > 0 ? (
@@ -288,28 +287,28 @@ export function CostumeInventoryTab({
       title: MESSAGES.costumes.columns.held,
       dataIndex: 'held',
       key: 'held',
-      width: 115,
+      width: 90,
       align: 'right',
     },
     {
       title: MESSAGES.costumes.columns.reserved,
       dataIndex: 'reserved',
       key: 'reserved',
-      width: 110,
+      width: 90,
       align: 'right',
     },
     {
       title: MESSAGES.costumes.columns.renting,
       dataIndex: 'renting',
       key: 'renting',
-      width: 120,
+      width: 96,
       align: 'right',
     },
     {
       title: MESSAGES.costumes.columns.processing,
       dataIndex: 'processing',
       key: 'processing',
-      width: 110,
+      width: 92,
       align: 'right',
     },
   ];
