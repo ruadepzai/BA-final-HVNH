@@ -2,6 +2,7 @@ import { Button, Card, Flex, InputNumber, Space, Typography, theme } from 'antd'
 import { CloseOutlined, PictureOutlined } from '@ant-design/icons';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { getCostumeUnitLabel } from '@/constants/costumes';
 import { MESSAGES } from '@/constants/messages';
 import { useAuth } from '@/contexts/useAuth';
 import { getAvailableStockSync } from '@/services/customerCatalogService';
@@ -105,6 +106,10 @@ export default function CustomerCartPage() {
           {cartItems.map((item) => {
             const lineKey = `${item.costumeId}__${item.size}`;
             const available = getAvailableStockSync(item.costumeId, item.size);
+            const unitLabel = getCostumeUnitLabel(
+              item.isAccessory ? 'ACCESSORY' : 'AO_DAI',
+              item.costumeName,
+            );
             const error = lineErrors[lineKey];
 
             return (
@@ -153,14 +158,20 @@ export default function CustomerCartPage() {
                   <Flex vertical gap={2}>
                     <Typography.Text strong>{item.costumeName}</Typography.Text>
                     <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-                      {item.costumeCode} – Size {item.size} (Còn {available})
+                      {item.costumeCode} – Size {item.size} (Còn {available} {unitLabel})
                     </Typography.Text>
                     <Space wrap size={token.paddingSM}>
                       <Typography.Text style={{ fontSize: token.fontSizeSM }}>
-                        Giá thuê: <strong>{formatVndNumber(item.unitPricePerDay)} đ/ngày</strong>
+                        Giá thuê:{' '}
+                        <strong>
+                          {formatVndNumber(item.unitPricePerDay)} đ/{unitLabel}/ngày
+                        </strong>
                       </Typography.Text>
                       <Typography.Text style={{ fontSize: token.fontSizeSM }}>
-                        Mức cọc: <strong>{formatVndNumber(item.unitDeposit)} đ</strong>
+                        Mức cọc:{' '}
+                        <strong>
+                          {formatVndNumber(item.unitDeposit)} đ/{unitLabel}
+                        </strong>
                       </Typography.Text>
                     </Space>
                   </Flex>

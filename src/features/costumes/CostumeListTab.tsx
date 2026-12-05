@@ -3,7 +3,7 @@ import {
   Card,
   Flex,
   Select,
-  Space,
+  Tag,
   Typography,
   theme,
 } from 'antd';
@@ -11,12 +11,11 @@ import type { ColumnsType } from 'antd/es/table';
 import { PictureOutlined } from '@ant-design/icons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { DataTable, SearchInput, StockTag } from '@/components';
+import { DataTable, SearchInput } from '@/components';
 import {
   ALL_ADMIN_COSTUME_CATEGORIES,
   ALL_FILTER_SIZES,
   COSTUME_CATEGORY_LABELS,
-  getCostumeUnitLabel,
   isSizeAllowedForCategory,
 } from '@/constants/costumes';
 import { MESSAGES } from '@/constants/messages';
@@ -260,14 +259,14 @@ export function CostumeListTab({
       title: MESSAGES.costumes.columns.code,
       dataIndex: 'code',
       key: 'code',
-      width: 96,
+      width: 92,
       render: (code: string) => <Typography.Text strong>{code}</Typography.Text>,
     },
     {
       title: MESSAGES.costumes.columns.name,
       dataIndex: 'name',
       key: 'name',
-      width: 170,
+      width: 165,
       render: (name: string, record) => (
         <Button
           type="link"
@@ -282,14 +281,14 @@ export function CostumeListTab({
       title: MESSAGES.costumes.columns.category,
       dataIndex: 'category',
       key: 'category',
-      width: 115,
+      width: 110,
       render: (cat: CostumeCategory) => COSTUME_CATEGORY_LABELS[cat],
     },
     {
       title: MESSAGES.costumes.columns.pricePerDay,
       dataIndex: 'pricePerDay',
       key: 'pricePerDay',
-      width: 130,
+      width: 122,
       align: 'right',
       render: (val: number) => (
         <Typography.Text strong style={{ whiteSpace: 'nowrap' }}>
@@ -301,7 +300,7 @@ export function CostumeListTab({
       title: MESSAGES.costumes.columns.deposit,
       dataIndex: 'depositAmount',
       key: 'depositAmount',
-      width: 115,
+      width: 108,
       align: 'right',
       render: (val: number) => (
         <span style={{ whiteSpace: 'nowrap' }}>{formatVndNumber(val)} đ</span>
@@ -310,28 +309,55 @@ export function CostumeListTab({
     {
       title: MESSAGES.costumes.columns.stockStatus,
       key: 'stockStatus',
-      width: 145,
-      render: (_, record) => (
-        <Flex vertical gap={2}>
-          <Space size={4}>
-            <StockTag status={record.stockStatus} />
-            <Typography.Text style={{ fontSize: token.fontSizeSM, whiteSpace: 'nowrap' }}>
-              ({record.totalAvailable}/{record.totalQuantity}{' '}
-              {getCostumeUnitLabel(record.category, record.name)})
-            </Typography.Text>
-          </Space>
-          {record.totalProcessing > 0 && (
+      width: 195,
+      render: (_, record) => {
+        if (record.sizes.length === 0) {
+          return (
             <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-              Đang xử lý: {record.totalProcessing}
+              Chưa thiết lập
             </Typography.Text>
-          )}
-        </Flex>
-      ),
+          );
+        }
+        const sortedSizes = [...record.sizes].sort((a, b) => {
+          const idxA = ALL_FILTER_SIZES.indexOf(a.size);
+          const idxB = ALL_FILTER_SIZES.indexOf(b.size);
+          if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+          if (idxA !== -1) return -1;
+          if (idxB !== -1) return 1;
+          return a.size.localeCompare(b.size);
+        });
+        return (
+          <Flex wrap gap={4}>
+            {sortedSizes.map((s) => {
+              const hasStock = s.available > 0;
+              return (
+                <Tag
+                  key={s.id}
+                  style={{
+                    marginInlineEnd: 0,
+                    border: 'none',
+                    borderRadius: token.borderRadiusSM,
+                    paddingInline: 6,
+                    fontWeight: 500,
+                    fontSize: token.fontSizeSM,
+                    backgroundColor: hasStock
+                      ? 'var(--app-color-success-bg)'
+                      : 'var(--app-color-error-bg)',
+                    color: hasStock ? token.colorSuccess : token.colorError,
+                  }}
+                >
+                  {s.size}: {s.available}/{s.total}
+                </Tag>
+              );
+            })}
+          </Flex>
+        );
+      },
     },
     {
       title: MESSAGES.costumes.columns.actions,
       key: 'actions',
-      width: 245,
+      width: 240,
       render: (_, record) => {
         const hasExistingSizes = record.sizes.length > 0;
         const canAccessInventorySetup = hasExistingSizes

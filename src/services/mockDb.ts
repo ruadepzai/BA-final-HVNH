@@ -1934,17 +1934,18 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       { seq: 113, custIdx: 2, costumeId: 'costume-9', size: 'S', dayOffset: 1, days: 2, hour: 11, status: 'BOOKED' as const, orderType: 'ONLINE' as const, delivery: false },
       { seq: 114, custIdx: 3, costumeId: 'costume-10', size: 'M', dayOffset: 2, days: 2, hour: 9, status: 'BOOKED' as const, orderType: 'COUNTER_PREORDER' as const, delivery: false },
       { seq: 115, custIdx: 4, costumeId: 'costume-11', size: 'L', dayOffset: 2, days: 3, hour: 15, status: 'BOOKED' as const, orderType: 'ONLINE' as const, delivery: true },
-      { seq: 116, custIdx: 0, costumeId: 'costume-12', size: 'S', dayOffset: 3, days: 1, hour: 10, status: 'BOOKED' as const, orderType: 'ONLINE' as const, delivery: false },
+      // Đơn Đang thuê của KH0001 để màn Đơn của tôi hiển thị đủ tất cả trạng thái (Đã đặt, Chờ xác nhận, Đang thuê, Đã trả, Đã hủy)
+      { seq: 116, custIdx: 0, costumeId: 'costume-12', size: 'S', dayOffset: -1, days: 3, hour: 10, status: 'RENTING' as const, orderType: 'ONLINE' as const, delivery: false },
       { seq: 117, custIdx: 1, costumeId: 'costume-13', size: 'M', dayOffset: 4, days: 2, hour: 14, status: 'BOOKED' as const, orderType: 'COUNTER_PREORDER' as const, delivery: true },
       { seq: 118, custIdx: 2, costumeId: 'costume-14', size: 'S', dayOffset: 5, days: 2, hour: 9, status: 'BOOKED' as const, orderType: 'ONLINE' as const, delivery: false },
       { seq: 119, custIdx: 3, costumeId: 'costume-15', size: 'M', dayOffset: 6, days: 1, hour: 16, status: 'BOOKED' as const, orderType: 'COUNTER_PREORDER' as const, delivery: false },
       { seq: 120, custIdx: 4, costumeId: 'costume-16', size: 'L', dayOffset: 7, days: 3, hour: 10, status: 'BOOKED' as const, orderType: 'ONLINE' as const, delivery: true },
-      { seq: 121, custIdx: 0, costumeId: 'costume-17', size: 'S', dayOffset: 8, days: 2, hour: 11, status: 'BOOKED' as const, orderType: 'ONLINE' as const, delivery: false },
+      { seq: 121, custIdx: 2, costumeId: 'costume-17', size: 'S', dayOffset: 8, days: 2, hour: 11, status: 'BOOKED' as const, orderType: 'ONLINE' as const, delivery: false },
       { seq: 122, custIdx: 1, costumeId: 'costume-18', size: 'M', dayOffset: 9, days: 2, hour: 13, status: 'BOOKED' as const, orderType: 'COUNTER_PREORDER' as const, delivery: false },
       { seq: 123, custIdx: 2, costumeId: 'costume-19', size: 'S', dayOffset: 10, days: 1, hour: 15, status: 'CANCELLED' as const, orderType: 'ONLINE' as const, delivery: false },
       { seq: 124, custIdx: 3, costumeId: 'costume-20', size: 'M', dayOffset: 11, days: 2, hour: 9, status: 'BOOKED' as const, orderType: 'COUNTER_PREORDER' as const, delivery: true },
       { seq: 125, custIdx: 4, costumeId: 'costume-21', size: 'S', dayOffset: 12, days: 2, hour: 10, status: 'BOOKED' as const, orderType: 'ONLINE' as const, delivery: false },
-      { seq: 126, custIdx: 0, costumeId: 'costume-22', size: 'M', dayOffset: 14, days: 3, hour: 14, status: 'BOOKED' as const, orderType: 'ONLINE' as const, delivery: true },
+      { seq: 126, custIdx: 3, costumeId: 'costume-22', size: 'M', dayOffset: 14, days: 3, hour: 14, status: 'BOOKED' as const, orderType: 'ONLINE' as const, delivery: true },
       { seq: 127, custIdx: 1, costumeId: 'costume-9', size: 'M', dayOffset: 16, days: 2, hour: 11, status: 'CANCELLED' as const, orderType: 'ONLINE' as const, delivery: false },
       { seq: 128, custIdx: 2, costumeId: 'costume-10', size: 'S', dayOffset: -8, days: 2, hour: 10, status: 'RETURNED' as const, orderType: 'COUNTER_DIRECT' as const, delivery: false },
       { seq: 129, custIdx: 3, costumeId: 'costume-11', size: 'M', dayOffset: -10, days: 2, hour: 14, status: 'RETURNED' as const, orderType: 'ONLINE' as const, delivery: false },
@@ -1967,7 +1968,7 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
           ? 0
           : Math.floor((rentTotal * 0.5) / 1000) * 1000;
       const paid =
-        spec.status === 'RETURNED'
+        spec.status === 'RETURNED' || spec.status === 'RENTING'
           ? rentTotal + model.depositAmount
           : spec.status === 'BOOKED'
             ? schedDeposit
@@ -1990,7 +1991,10 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
         paidAmount: paid,
         holdExpiresAt: null,
         billImageUrl: null,
-        reconciliationStatus: spec.status === 'BOOKED' || spec.status === 'RETURNED' ? 'MATCHED' : null,
+        reconciliationStatus:
+          spec.status === 'BOOKED' || spec.status === 'RENTING' || spec.status === 'RETURNED'
+            ? 'MATCHED'
+            : null,
         reconciliationNote: null,
         cancelReason: spec.status === 'CANCELLED' ? 'Khách thay đổi kế hoạch thuê.' : null,
         cancelledBy: spec.status === 'CANCELLED' ? cust.name : null,
@@ -2010,9 +2014,14 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
             thumbnailUrl: thumb(model.id),
           },
         ],
-        actualHandoverAt: spec.status === 'RETURNED' ? isoStoreTime(spec.dayOffset, spec.hour, 15) : null,
-        handoverByStaffCode: spec.status === 'RETURNED' ? 'NV0007' : null,
-        handoverByStaffName: spec.status === 'RETURNED' ? 'Hoàng Văn Long' : null,
+        actualHandoverAt:
+          spec.status === 'RETURNED' || spec.status === 'RENTING'
+            ? isoStoreTime(spec.dayOffset, spec.hour, 15)
+            : null,
+        handoverByStaffCode:
+          spec.status === 'RETURNED' || spec.status === 'RENTING' ? 'NV0007' : null,
+        handoverByStaffName:
+          spec.status === 'RETURNED' || spec.status === 'RENTING' ? 'Hoàng Văn Long' : null,
         actualReturnAt: spec.status === 'RETURNED' ? isoStoreTime(spec.dayOffset + spec.days, spec.hour, 0) : null,
         returnByStaffCode: spec.status === 'RETURNED' ? 'NV0007' : null,
         returnByStaffName: spec.status === 'RETURNED' ? 'Hoàng Văn Long' : null,
