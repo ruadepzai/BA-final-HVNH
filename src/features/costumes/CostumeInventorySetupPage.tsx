@@ -11,12 +11,18 @@ import {
   Space,
   Spin,
   Table,
+  Tag,
   Tooltip,
   Typography,
   theme,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { CheckCircleOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import {
+  CheckCircleOutlined,
+  DeleteOutlined,
+  ExclamationCircleOutlined,
+  PlusOutlined,
+} from '@ant-design/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ConfirmModal, EmptyState, ErrorBanner } from '@/components';
@@ -35,7 +41,10 @@ import {
   saveCostumeInventorySetup,
 } from '@/services/costumeService';
 import { ServiceError } from '@/services/delay';
-import type { CostumeListItemView } from '@/types/costume';
+import type {
+  CostumeListItemView,
+  InventoryAdjustmentChange,
+} from '@/types/costume';
 
 interface EditableSizeRow {
   rowKey: string;
@@ -45,26 +54,49 @@ interface EditableSizeRow {
   originalTotal: number | null;
   committedMin: number; // Đang giữ chỗ + Đã để riêng + Đang cho thuê
   processingCount: number;
+  decreaseReason: string;
   isNew: boolean;
 }
 
+function isRowDecreased(row: EditableSizeRow): boolean {
+  return (
+    !row.isNew &&
+    row.originalTotal !== null &&
+    row.total !== null &&
+    row.total < row.originalTotal
+  );
+}
+
 /**
- * 3.1.4 – Màn hình Thiết lập tổng số lượng theo mẫu và size (NV Kho & Trưởng BP Kho).
- * - Khai báo size mới (ComboBox gợi ý + nhập tự do) hoặc điều chỉnh tổng số lượng.
- * - Khi giảm tổng số lượng ở bất kỳ size nào: tự động bật ô bắt buộc "Lý do giảm số lượng" (<= 500 ký tự)
- *   và chặn giảm thấp hơn tổng (Đang giữ chỗ + Đã để riêng + Đang cho thuê).
+ * 3.1.3 (AC mới) – Tính số lượng Sẵn sàng live trên dòng:
+ * Khi giảm tổng số lượng, phần giảm trừ vào Đang xử lý trước, phần còn lại trừ vào Sẵn sàng (không âm).
+ */
+function computeLiveAvailable(row: EditableSizeRow): number | null {
+  if (row.total === null) return null;
+  const reduction =
+    !row.isNew && row.originalTotal !== null && row.total < row.originalTotal
+      ? row.originalTotal - row.total
+      : 0;
+  const effectiveProcessing = Math.max(0, row.processingCount - reduction);
+  return Math.max(0, row.total - row.committedMin - effectiveProcessing);
+}
+
+/**
+ * 3.1.3 (AC mới) – Màn hình Sửa số lượng theo mẫu và size (CHỈ Trưởng bộ phận Kho):
+ * - Khai báo size mới hoặc điều chỉnh tổng số lượng; cột Sẵn sàng tự tính lại live (màu đỏ khi = 0).
+ * - Mỗi dòng size bị giảm tổng số lượng tự mở ô nhập bắt buộc "Lý do giảm số lượng" (<= 500 ký tự, bộ đếm 0/500) ngay trên dòng đó.
+ * - Trước khi lưu nếu có dòng bị giảm: hiện pop-up "Xác nhận giảm số lượng" liệt kê từng size (số cũ → mới, lý do).
+ * - Sau khi lưu: hiện dialog "Cập nhật số lượng trang phục thành công!" kèm danh sách size đã thay đổi.
  */
 export default function CostumeInventorySetupPage() {
   const { token } = theme.useToken();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { staffUser, hasStaffPermission } = useAuth();
-  const canEditOrDeleteExisting = hasStaffPermission('EDIT_COSTUME_INFO');
+  const { staffUser } = useAuth();
 
   const [costume, setCostume] = useState<CostumeListItemView | null>(null);
   const [initialExistingCount, setInitialExistingCount] = useState(0);
   const [rows, setRows] = useState<EditableSizeRow[]>([]);
-  const [decreaseReason, setDecreaseReason] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [bannerError, setBannerError] = useState<string | null>(null);
 
@@ -73,7 +105,11 @@ export default function CostumeInventorySetupPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const [unsavedConfirmOpen, setUnsavedConfirmOpen] = useState(false);
-  const [successOpen, setSuccessOpen] = useState(false);
+  const [decreaseConfirmOpen, setDecreaseConfirmOpen] = useState(false);
+  const [successDialog, setSuccessDialog] = useState<{
+    open: boolean;
+    changes: InventoryAdjustmentChange[];
+  }>({ open: false, changes: [] });
 
   useEffect(() => {
     if (!staffUser || !id) return;
@@ -93,10 +129,10 @@ export default function CostumeInventorySetupPage() {
             originalTotal: s.total,
             committedMin: s.held + s.reserved + s.renting,
             processingCount: s.processing,
+            decreaseReason: '',
             isNew: false,
           })),
         );
-        setDecreaseReason('');
         setFieldErrors({});
       })
       .catch((err) => {
@@ -107,19 +143,12 @@ export default function CostumeInventorySetupPage() {
       });
   }, [staffUser, id]);
 
-  const hasAnyDecrease = useMemo(
-    () =>
-      rows.some(
-        (r) =>
-          !r.isNew &&
-          r.originalTotal !== null &&
-          r.total !== null &&
-          r.total < r.originalTotal,
-      ),
-    [rows],
+  const decreasedRows = useMemo(() => rows.filter(isRowDecreased), [rows]);
+  const decreasedRowKeys = useMemo(
+    () => decreasedRows.map((r) => r.rowKey),
+    [decreasedRows],
   );
 
-  const isEditMode = initialExistingCount > 0;
   const currentExistingCount = useMemo(
     () => rows.filter((r) => !r.isNew).length,
     [rows],
@@ -130,9 +159,9 @@ export default function CostumeInventorySetupPage() {
     if (rows.some((r) => r.isNew)) return true;
     if (hasDeletedExisting) return true;
     if (rows.some((r) => r.total !== r.originalTotal)) return true;
-    if (decreaseReason.trim() !== '') return true;
+    if (rows.some((r) => r.decreaseReason.trim() !== '')) return true;
     return false;
-  }, [rows, decreaseReason, hasDeletedExisting]);
+  }, [rows, hasDeletedExisting]);
 
   const handleRequestExit = () => {
     if (isDirty) {
@@ -152,6 +181,7 @@ export default function CostumeInventorySetupPage() {
         originalTotal: null,
         committedMin: 0,
         processingCount: 0,
+        decreaseReason: '',
         isNew: true,
       },
     ]);
@@ -175,17 +205,43 @@ export default function CostumeInventorySetupPage() {
 
   const handleRowTotalChange = (index: number, nextTotal: number | null) => {
     setRows((prev) =>
-      prev.map((row, idx) => (idx === index ? { ...row, total: nextTotal } : row)),
+      prev.map((row, idx) => {
+        if (idx !== index) return row;
+        const stillDecreased =
+          !row.isNew &&
+          row.originalTotal !== null &&
+          nextTotal !== null &&
+          nextTotal < row.originalTotal;
+        return {
+          ...row,
+          total: nextTotal,
+          decreaseReason: stillDecreased ? row.decreaseReason : '',
+        };
+      }),
     );
     setFieldErrors((prev) => {
       const next = { ...prev };
       delete next[`row_${index}_total`];
+      delete next[`row_${index}_reason`];
       return next;
     });
   };
 
-  const handleSave = async () => {
-    if (!staffUser || !costume) return;
+  const handleRowReasonChange = (index: number, nextReason: string) => {
+    setRows((prev) =>
+      prev.map((row, idx) =>
+        idx === index ? { ...row, decreaseReason: nextReason } : row,
+      ),
+    );
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next[`row_${index}_reason`];
+      return next;
+    });
+  };
+
+  const validateAllRows = (): boolean => {
+    if (!costume) return false;
     setBannerError(null);
 
     const nextErrors: Record<string, string> = {};
@@ -214,36 +270,46 @@ export default function CostumeInventorySetupPage() {
         nextErrors[`row_${i}_total`] =
           MESSAGES.costumes.inventorySetup.quantityBelowCommitted(row.committedMin);
       }
-    }
 
-    if (hasAnyDecrease) {
-      const trimmedReason = decreaseReason.trim();
-      if (!trimmedReason) {
-        nextErrors.decreaseReason = MESSAGES.costumes.inventorySetup.decreaseReasonRequired;
-      } else if (trimmedReason.length > MAX_DECREASE_REASON_LENGTH) {
-        nextErrors.decreaseReason = MESSAGES.costumes.inventorySetup.decreaseReasonMaxLength;
+      if (isRowDecreased(row)) {
+        const trimmedReason = row.decreaseReason.trim();
+        if (!trimmedReason) {
+          nextErrors[`row_${i}_reason`] =
+            MESSAGES.costumes.inventorySetup.decreaseReasonRequired;
+        } else if (trimmedReason.length > MAX_DECREASE_REASON_LENGTH) {
+          nextErrors[`row_${i}_reason`] =
+            MESSAGES.costumes.inventorySetup.decreaseReasonMaxLength;
+        }
       }
     }
 
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
-      return;
+      return false;
     }
 
+    setFieldErrors({});
+    return true;
+  };
+
+  const executeSave = async () => {
+    if (!staffUser || !costume) return;
     setSubmitting(true);
     try {
-      await saveCostumeInventorySetup(
+      const res = await saveCostumeInventorySetup(
         staffUser.id,
         costume.id,
         rows.map((r) => ({
           id: r.id,
           size: r.size.trim(),
           total: r.total ?? 0,
+          decreaseReason: isRowDecreased(r) ? r.decreaseReason.trim() : undefined,
         })),
-        decreaseReason,
       );
-      setSuccessOpen(true);
+      setDecreaseConfirmOpen(false);
+      setSuccessDialog({ open: true, changes: res.changes });
     } catch (err) {
+      setDecreaseConfirmOpen(false);
       if (err instanceof ServiceError) {
         if (err.fieldErrors) {
           setFieldErrors(err.fieldErrors);
@@ -256,6 +322,16 @@ export default function CostumeInventorySetupPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleSaveClick = () => {
+    if (!validateAllRows()) return;
+    // AC 3.1.3 AC4.5 & BPMN bước 10: Nếu có dòng bị giảm -> mở pop-up "Xác nhận giảm số lượng"
+    if (decreasedRows.length > 0) {
+      setDecreaseConfirmOpen(true);
+      return;
+    }
+    void executeSave();
   };
 
   const allowedSizeOptions = useMemo(() => {
@@ -277,7 +353,7 @@ export default function CostumeInventorySetupPage() {
         </span>
       ),
       key: 'size',
-      width: 180,
+      width: 185,
       render: (_, record, index) => {
         const err = fieldErrors[`row_${index}_size`];
         return (
@@ -319,7 +395,7 @@ export default function CostumeInventorySetupPage() {
         </span>
       ),
       key: 'total',
-      width: 180,
+      width: 185,
       render: (_, record, index) => {
         const err = fieldErrors[`row_${index}_total`];
         return (
@@ -358,7 +434,7 @@ export default function CostumeInventorySetupPage() {
       title: MESSAGES.costumes.inventorySetup.processingHintColumn,
       dataIndex: 'processingCount',
       key: 'processingCount',
-      width: 130,
+      width: 125,
       render: (val: number) => (
         <Typography.Text type="secondary">
           {val} {unitLabel}
@@ -368,20 +444,20 @@ export default function CostumeInventorySetupPage() {
     {
       title: MESSAGES.costumes.inventorySetup.availableColumn,
       key: 'available',
-      width: 130,
+      width: 125,
       render: (_, record) => {
-        if (record.total === null) {
+        const available = computeLiveAvailable(record);
+        if (available === null) {
           return <Typography.Text type="secondary">—</Typography.Text>;
         }
-        const available = record.total - record.committedMin - record.processingCount;
-        const color =
-          available > 0
-            ? token.colorSuccess
-            : available < 0
-              ? token.colorError
-              : token.colorTextSecondary;
+        // AC 3.1.3 AC2.2: Hiển thị màu đỏ khi Sẵn sàng bằng 0 (hoặc dưới ngưỡng cam kết)
+        const isZeroOrInvalid =
+          available === 0 || (record.total !== null && record.total < record.committedMin);
         return (
-          <Typography.Text strong style={{ color }}>
+          <Typography.Text
+            strong
+            style={{ color: isZeroOrInvalid ? token.colorError : token.colorSuccess }}
+          >
             {available} {unitLabel}
           </Typography.Text>
         );
@@ -409,7 +485,6 @@ export default function CostumeInventorySetupPage() {
             </Tooltip>
           );
         }
-        if (!canEditOrDeleteExisting) return null;
         const isBusy = record.committedMin > 0 || record.processingCount > 0;
         return (
           <Tooltip
@@ -474,18 +549,12 @@ export default function CostumeInventorySetupPage() {
               </a>
             ),
           },
-          {
-            title: isEditMode
-              ? MESSAGES.costumes.breadcrumbInventoryEdit
-              : MESSAGES.costumes.breadcrumbInventorySetup,
-          },
+          { title: MESSAGES.costumes.breadcrumbInventoryEdit },
         ]}
       />
 
       <Typography.Title level={2} style={{ margin: 0, fontSize: token.fontSizeHeading2 }}>
-        {isEditMode
-          ? MESSAGES.costumes.inventorySetup.editTitle(costume.code)
-          : MESSAGES.costumes.inventorySetup.title(costume.code)}
+        {MESSAGES.costumes.inventorySetup.editTitle(costume.code)}
       </Typography.Title>
 
       {/* Thẻ tóm tắt mẫu trang phục (chỉ đọc) */}
@@ -521,6 +590,52 @@ export default function CostumeInventorySetupPage() {
             dataSource={rows}
             pagination={false}
             scroll={{ x: 'max-content' }}
+            expandable={{
+              expandedRowKeys: decreasedRowKeys,
+              showExpandColumn: false,
+              expandedRowRender: (record, index) => {
+                const reasonErr = fieldErrors[`row_${index}_reason`];
+                return (
+                  <div
+                    style={{
+                      padding: `${token.paddingSM}px ${token.padding}px`,
+                      backgroundColor: token.colorBgLayout,
+                      borderRadius: token.borderRadius,
+                    }}
+                  >
+                    <Typography.Text
+                      strong
+                      style={{
+                        display: 'block',
+                        marginBottom: 6,
+                        fontSize: token.fontSizeSM,
+                      }}
+                    >
+                      {MESSAGES.costumes.inventorySetup.decreaseReasonLabel} – Size{' '}
+                      {record.size} ({record.originalTotal} → {record.total} {unitLabel}){' '}
+                      <Typography.Text type="danger">*</Typography.Text>
+                    </Typography.Text>
+                    <Input.TextArea
+                      rows={2}
+                      showCount
+                      maxLength={MAX_DECREASE_REASON_LENGTH}
+                      value={record.decreaseReason}
+                      status={reasonErr ? 'error' : undefined}
+                      placeholder={MESSAGES.costumes.inventorySetup.decreaseReasonPlaceholder}
+                      onChange={(e) => handleRowReasonChange(index, e.target.value)}
+                    />
+                    {reasonErr && (
+                      <Typography.Text
+                        type="danger"
+                        style={{ display: 'block', marginTop: 4, fontSize: token.fontSizeSM }}
+                      >
+                        {reasonErr}
+                      </Typography.Text>
+                    )}
+                  </div>
+                );
+              },
+            }}
             locale={{
               emptyText: (
                 <EmptyState message={MESSAGES.costumes.inventorySetup.emptyRows} />
@@ -528,53 +643,18 @@ export default function CostumeInventorySetupPage() {
             }}
           />
 
-          {/* Ô nhập Lý do giảm số lượng: chỉ hiện và bắt buộc khi có dòng giảm SL */}
-          {hasAnyDecrease && (
-            <div>
-              <Typography.Text strong style={{ display: 'block', marginBottom: 6 }}>
-                {MESSAGES.costumes.inventorySetup.decreaseReasonLabel}{' '}
-                <Typography.Text type="danger">*</Typography.Text>
-              </Typography.Text>
-              <Input.TextArea
-                rows={3}
-                showCount
-                maxLength={MAX_DECREASE_REASON_LENGTH}
-                value={decreaseReason}
-                status={fieldErrors.decreaseReason ? 'error' : undefined}
-                placeholder={MESSAGES.costumes.inventorySetup.decreaseReasonPlaceholder}
-                onChange={(e) => {
-                  setDecreaseReason(e.target.value);
-                  setFieldErrors((prev) => {
-                    const next = { ...prev };
-                    delete next.decreaseReason;
-                    return next;
-                  });
-                }}
-              />
-              {fieldErrors.decreaseReason && (
-                <Typography.Text
-                  type="danger"
-                  style={{ display: 'block', marginTop: 4, fontSize: token.fontSizeSM }}
-                >
-                  {fieldErrors.decreaseReason}
-                </Typography.Text>
-              )}
-            </div>
-          )}
-
           <Flex justify="end" gap={token.paddingSM}>
             <Button type="default" onClick={handleRequestExit} disabled={submitting}>
               {MESSAGES.common.back}
             </Button>
-            <Button type="primary" loading={submitting} onClick={() => void handleSave()}>
-              {isEditMode
-                ? MESSAGES.costumes.inventorySetup.saveEditButton
-                : MESSAGES.costumes.inventorySetup.saveButton}
+            <Button type="primary" loading={submitting} onClick={handleSaveClick}>
+              {MESSAGES.costumes.inventorySetup.saveEditButton}
             </Button>
           </Flex>
         </Flex>
       </Card>
 
+      {/* AC 3.1.3 AC5: Pop-up cảnh báo thoát khi có dữ liệu chưa lưu */}
       <ConfirmModal
         open={unsavedConfirmOpen}
         title={MESSAGES.costumes.unsavedConfirm.title}
@@ -590,8 +670,74 @@ export default function CostumeInventorySetupPage() {
         <Typography.Text>{MESSAGES.costumes.unsavedConfirm.message}</Typography.Text>
       </ConfirmModal>
 
+      {/* AC 3.1.3 AC4.5: Pop-up "Xác nhận giảm số lượng" liệt kê từng size bị giảm (số cũ → mới, lý do) */}
       <Modal
-        open={successOpen}
+        open={decreaseConfirmOpen}
+        title={
+          <Space>
+            <ExclamationCircleOutlined style={{ color: token.colorWarning }} />
+            <span>{MESSAGES.costumes.inventorySetup.decreaseConfirmTitle}</span>
+          </Space>
+        }
+        onCancel={() => !submitting && setDecreaseConfirmOpen(false)}
+        maskClosable={!submitting}
+        footer={
+          <Flex justify="end" gap={token.paddingSM}>
+            <Button
+              type="default"
+              disabled={submitting}
+              onClick={() => setDecreaseConfirmOpen(false)}
+            >
+              {MESSAGES.common.cancel}
+            </Button>
+            <Button
+              type="primary"
+              loading={submitting}
+              onClick={() => void executeSave()}
+            >
+              {MESSAGES.common.confirm}
+            </Button>
+          </Flex>
+        }
+      >
+        <Flex vertical gap={token.paddingSM} style={{ marginTop: token.paddingSM }}>
+          <Typography.Text>
+            {MESSAGES.costumes.inventorySetup.decreaseConfirmIntro}
+          </Typography.Text>
+          <Flex vertical gap={token.paddingSM}>
+            {decreasedRows.map((r) => (
+              <div
+                key={r.rowKey}
+                style={{
+                  padding: `${token.paddingSM}px ${token.padding}px`,
+                  border: `1px solid ${token.colorBorder}`,
+                  borderRadius: token.borderRadius,
+                  backgroundColor: token.colorBgLayout,
+                }}
+              >
+                <Flex align="center" justify="space-between" gap={token.paddingSM}>
+                  <Space size={6}>
+                    <Tag style={{ marginInlineEnd: 0 }}>Size {r.size}</Tag>
+                    <Typography.Text strong>
+                      {r.originalTotal} → {r.total} {unitLabel}
+                    </Typography.Text>
+                  </Space>
+                </Flex>
+                <Typography.Text
+                  type="secondary"
+                  style={{ display: 'block', marginTop: 4, fontSize: token.fontSizeSM }}
+                >
+                  Lý do: {r.decreaseReason.trim()}
+                </Typography.Text>
+              </div>
+            ))}
+          </Flex>
+        </Flex>
+      </Modal>
+
+      {/* AC 3.1.3 AC4.6 & Mô tả 4.4: Dialog thành công kèm danh sách size đã thay đổi */}
+      <Modal
+        open={successDialog.open}
         title={
           <Space>
             <CheckCircleOutlined style={{ color: token.colorSuccess }} />
@@ -599,7 +745,7 @@ export default function CostumeInventorySetupPage() {
           </Space>
         }
         onCancel={() => {
-          setSuccessOpen(false);
+          setSuccessDialog({ open: false, changes: [] });
           navigate('/admin/costumes', { replace: true });
         }}
         maskClosable={false}
@@ -607,7 +753,7 @@ export default function CostumeInventorySetupPage() {
           <Button
             type="primary"
             onClick={() => {
-              setSuccessOpen(false);
+              setSuccessDialog({ open: false, changes: [] });
               navigate('/admin/costumes', { replace: true });
             }}
           >
@@ -615,7 +761,41 @@ export default function CostumeInventorySetupPage() {
           </Button>
         }
       >
-        <Typography.Text>{MESSAGES.costumes.inventorySetup.successDesc}</Typography.Text>
+        <Flex vertical gap={token.paddingSM}>
+          <Typography.Text>{MESSAGES.costumes.inventorySetup.successDesc}</Typography.Text>
+          {successDialog.changes.length > 0 && (
+            <Flex vertical gap={6}>
+              {successDialog.changes.map((chg) => (
+                <div
+                  key={`${chg.action}-${chg.size}`}
+                  style={{
+                    padding: `${token.paddingXS}px ${token.paddingSM}px`,
+                    borderRadius: token.borderRadius,
+                    backgroundColor: token.colorBgLayout,
+                    border: `1px solid ${token.colorBorder}`,
+                  }}
+                >
+                  <Typography.Text strong>Size {chg.size}: </Typography.Text>
+                  <Typography.Text>
+                    {chg.action === 'ADD'
+                      ? `Thêm mới (0 → ${chg.newTotal} ${unitLabel})`
+                      : chg.action === 'DELETE'
+                        ? `Đã xóa (${chg.oldTotal} → 0 ${unitLabel})`
+                        : `${chg.oldTotal} → ${chg.newTotal} ${unitLabel}`}
+                  </Typography.Text>
+                  {chg.reason && (
+                    <Typography.Text
+                      type="secondary"
+                      style={{ display: 'block', fontSize: token.fontSizeSM }}
+                    >
+                      Lý do giảm: {chg.reason}
+                    </Typography.Text>
+                  )}
+                </div>
+              ))}
+            </Flex>
+          )}
+        </Flex>
       </Modal>
     </Flex>
   );

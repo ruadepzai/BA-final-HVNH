@@ -12,10 +12,14 @@ import type { ColumnsType } from 'antd/es/table';
 import { PictureOutlined } from '@ant-design/icons';
 import { useEffect, useState } from 'react';
 import { DataTable, EmptyState } from '@/components';
-import { COSTUME_CATEGORY_LABELS } from '@/constants/costumes';
+import { COSTUME_CATEGORY_LABELS, getCostumeUnitLabel } from '@/constants/costumes';
 import { MESSAGES } from '@/constants/messages';
+import { useAuth } from '@/contexts/useAuth';
+import { getCostumeInventoryHistorySync } from '@/services/costumeService';
+import type { AuditLogEntry } from '@/types/auditLog';
 import type { CostumeListItemView, CostumeSizeInventory } from '@/types/costume';
-import { formatPricePerDay, formatVndNumber } from '@/utils/string';
+import { formatAuditTimestamp } from '@/utils/date';
+import { formatVndNumber } from '@/utils/string';
 
 export interface CostumeDetailModalProps {
   open: boolean;
@@ -34,6 +38,7 @@ export function CostumeDetailModal({
   onClose,
 }: CostumeDetailModalProps) {
   const { token } = theme.useToken();
+  const { staffUser } = useAuth();
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   useEffect(() => {
@@ -43,6 +48,34 @@ export function CostumeDetailModal({
   if (!costume) return null;
 
   const activeImage = costume.images[selectedIndex] ?? costume.images[0];
+  const unitLabel = getCostumeUnitLabel(costume.category, costume.name);
+  // AC 3.1.6 AC5.1: Khối "Lịch sử điều chỉnh số lượng" chỉ hiển thị với Trưởng bộ phận Kho và Chủ cửa hàng
+  const canViewAdjustmentHistory =
+    staffUser?.role === 'OWNER' ||
+    (staffUser?.role === 'DEPARTMENT_HEAD' && staffUser?.department === 'WAREHOUSE_DELIVERY');
+  const adjustmentHistory =
+    open && canViewAdjustmentHistory ? getCostumeInventoryHistorySync(costume.code) : [];
+
+  const historyColumns: ColumnsType<AuditLogEntry> = [
+    {
+      title: MESSAGES.auditLogs.columns.timestamp,
+      dataIndex: 'timestamp',
+      key: 'timestamp',
+      width: 145,
+      render: (iso: string) => formatAuditTimestamp(iso),
+    },
+    {
+      title: MESSAGES.auditLogs.columns.actor,
+      key: 'actor',
+      width: 190,
+      render: (_, record) => `${record.actorName} (${record.actorCode})`,
+    },
+    {
+      title: MESSAGES.auditLogs.columns.content,
+      dataIndex: 'content',
+      key: 'content',
+    },
+  ];
 
   const sizeColumns: ColumnsType<CostumeSizeInventory> = [
     {
@@ -199,12 +232,12 @@ export function CostumeDetailModal({
               </Descriptions.Item>
               <Descriptions.Item label={MESSAGES.costumes.columns.pricePerDay}>
                 <Typography.Text strong style={{ color: token.colorPrimary }}>
-                  {formatPricePerDay(costume.pricePerDay)}
+                  {formatVndNumber(costume.pricePerDay)} đ/{unitLabel}/ngày
                 </Typography.Text>
               </Descriptions.Item>
               <Descriptions.Item label={MESSAGES.costumes.form.depositLabel}>
                 <Typography.Text strong>
-                  {formatVndNumber(costume.depositAmount)} đ
+                  {formatVndNumber(costume.depositAmount)} đ/{unitLabel}
                 </Typography.Text>
               </Descriptions.Item>
               <Descriptions.Item label={MESSAGES.costumes.form.descriptionLabel}>
@@ -236,6 +269,29 @@ export function CostumeDetailModal({
             />
           )}
         </div>
+
+        {/* AC 3.1.3 AC4.7 & AC 3.1.6 AC5.1: Lịch sử điều chỉnh số lượng (chỉ Trưởng bộ phận Kho & Chủ cửa hàng) */}
+        {canViewAdjustmentHistory && (
+          <div>
+            <Typography.Title
+              level={4}
+              style={{ margin: `0 0 ${token.paddingSM}px`, fontSize: token.fontSizeHeading4 }}
+            >
+              {MESSAGES.costumes.detail.historyTableTitle}
+            </Typography.Title>
+
+            {adjustmentHistory.length === 0 ? (
+              <EmptyState message={MESSAGES.costumes.detail.noHistoryNotice} />
+            ) : (
+              <DataTable<AuditLogEntry>
+                rowKey="id"
+                columns={historyColumns}
+                dataSource={adjustmentHistory}
+                size="small"
+              />
+            )}
+          </div>
+        )}
       </Flex>
     </Modal>
   );

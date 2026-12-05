@@ -21,7 +21,6 @@ import {
   type StaffCustomerView,
 } from '@/services/customerAdminService';
 import { ServiceError } from '@/services/delay';
-import type { CustomerType } from '@/types/customer';
 import { MAX_SEARCH_KEYWORD_LENGTH } from '@/utils/validation';
 
 const ENABLE_DEMO_CONTROLS = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
@@ -115,17 +114,6 @@ export default function CustomerListPage() {
       dataIndex: 'phone',
       key: 'phone',
       width: 140,
-    },
-    {
-      title: MESSAGES.customersAdmin.customerTypeLabel,
-      dataIndex: 'customerType',
-      key: 'customerType',
-      width: 130,
-      render: (t: CustomerType) => (
-        <Tag style={{ marginInlineEnd: 0 }}>
-          {MESSAGES.customersAdmin.customerTypeLabels[t]}
-        </Tag>
-      ),
     },
     {
       title: MESSAGES.customersAdmin.accountStatusLabel,

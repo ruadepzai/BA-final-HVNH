@@ -6,7 +6,6 @@ import {
   Flex,
   Form,
   Input,
-  Select,
   Space,
   Spin,
   Tag,
@@ -29,10 +28,7 @@ import {
   validateCustomerFullName,
 } from '@/services/customerAuthService';
 import { ServiceError } from '@/services/delay';
-import type {
-  CustomerType,
-  StaffCustomerEditPermissions,
-} from '@/types/customer';
+import type { StaffCustomerEditPermissions } from '@/types/customer';
 import { validateVietnamesePhone } from '@/utils/validation';
 import { CustomerTempPasswordModal } from './CustomerTempPasswordModal';
 
@@ -40,15 +36,14 @@ interface StaffEditCustomerFormValues {
   fullName: string;
   phone: string;
   address: string;
-  customerType: CustomerType;
 }
 
 /**
- * 1.1.6 (SCR-1.1.6-02), 1.1.5 Nhân viên sửa (SCR-1.1.5-02) & 1.1.8 Cấp MK tạm – Gộp trên MỘT trang:
- * - Mọi vai trò nội bộ đều xem được đủ 8 trường (kể cả 3 trường nội bộ: Loại khách, Ghi chú về khách, Đã đối chiếu giấy tờ).
- * - Nút "Chỉnh sửa" chỉ hiện với Chủ cửa hàng, Trưởng BP Kinh doanh, NV Kinh doanh.
+ * 1.1.6 (SCR-1.1.6-02), 1.1.5 Nhân viên sửa (SCR-1.1.5-02) & 1.1.7 Cấp MK tạm – Gộp trên MỘT trang:
+ * - Mọi Nhân viên của Tiệm đều xem được chi tiết 5 trường (Mã khách, Tài khoản, Họ và tên, Số điện thoại, Địa chỉ).
+ * - Nút "Chỉnh sửa" hiện với Chủ cửa hàng, Trưởng BP Kinh doanh (mọi hồ sơ), và NV Kinh doanh (chỉ hồ sơ chưa có tài khoản).
  * - Nút "Cấp mật khẩu tạm" chỉ hiện với Chủ cửa hàng, Trưởng BP Kinh doanh khi hồ sơ đã có tài khoản.
- * - Form chỉnh sửa mở/khóa chính xác từng trường theo ma trận quyền 4 vai trò × 2 trạng thái tài khoản.
+ * - Form chỉnh sửa mở/khóa chính xác từng trường theo ma trận quyền vai trò × trạng thái tài khoản.
  */
 export default function CustomerDetailPage() {
   const { token } = theme.useToken();
@@ -94,7 +89,6 @@ export default function CustomerDetailPage() {
       fullName: customer.fullName,
       phone: customer.phone,
       address: customer.address,
-      customerType: customer.customerType,
     });
     setEditing(true);
   };
@@ -115,7 +109,6 @@ export default function CustomerDetailPage() {
         fullName: permissions.canEditFullName ? values.fullName : undefined,
         phone: permissions.canEditPhone ? values.phone : undefined,
         address: permissions.canEditAddress ? values.address : undefined,
-        customerType: permissions.canEditInternalFields ? values.customerType : undefined,
       });
       setCustomer(res.customer);
       setPermissions(res.permissions);
@@ -251,12 +244,7 @@ export default function CustomerDetailPage() {
             <Descriptions.Item label={MESSAGES.customerAccount.phoneLabel}>
               {customer.phone}
             </Descriptions.Item>
-            <Descriptions.Item label={MESSAGES.customersAdmin.customerTypeLabel}>
-              <Tag style={{ marginInlineEnd: 0 }}>
-                {MESSAGES.customersAdmin.customerTypeLabels[customer.customerType]}
-              </Tag>
-            </Descriptions.Item>
-            <Descriptions.Item label={MESSAGES.customerAccount.addressLabel}>
+            <Descriptions.Item label={MESSAGES.customerAccount.addressLabel} span={2}>
               {customer.address || '—'}
             </Descriptions.Item>
           </Descriptions>
@@ -359,29 +347,6 @@ export default function CustomerDetailPage() {
                 readOnly={!permissions.canEditAddress}
                 style={!permissions.canEditAddress ? readOnlyInputStyle : undefined}
                 disabled={saving}
-              />
-            </Form.Item>
-
-            <Form.Item
-              name="customerType"
-              label={MESSAGES.customersAdmin.customerTypeLabel}
-            >
-              <Select
-                disabled={!permissions.canEditInternalFields || saving}
-                options={[
-                  {
-                    value: 'INDIVIDUAL',
-                    label: MESSAGES.customersAdmin.customerTypeLabels.INDIVIDUAL,
-                  },
-                  {
-                    value: 'GROUP',
-                    label: MESSAGES.customersAdmin.customerTypeLabels.GROUP,
-                  },
-                  {
-                    value: 'ORGANIZATION',
-                    label: MESSAGES.customersAdmin.customerTypeLabels.ORGANIZATION,
-                  },
-                ]}
               />
             </Form.Item>
 

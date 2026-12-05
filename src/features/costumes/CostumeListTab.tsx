@@ -4,6 +4,7 @@ import {
   Flex,
   Select,
   Tag,
+  Tooltip,
   Typography,
   theme,
 } from 'antd';
@@ -58,7 +59,6 @@ export function CostumeListTab({
   const navigate = useNavigate();
   const { staffUser, hasStaffPermission, refreshStaffSession } = useAuth();
 
-  const canManageCostumes = hasStaffPermission('MANAGE_COSTUMES');
   const canEditCostumeInfo = hasStaffPermission('EDIT_COSTUME_INFO');
 
   const [keywordInput, setKeywordInput] = useState('');
@@ -210,10 +210,6 @@ export function CostumeListTab({
         value: 'OUT_OF_AVAILABLE' as const,
         label: MESSAGES.costumes.statusFilterOptions.OUT_OF_AVAILABLE,
       },
-      {
-        value: 'HAS_PROCESSING' as const,
-        label: MESSAGES.costumes.statusFilterOptions.HAS_PROCESSING,
-      },
     ],
     [],
   );
@@ -271,7 +267,10 @@ export function CostumeListTab({
         <Button
           type="link"
           style={{ padding: 0, height: 'auto', textAlign: 'left', whiteSpace: 'normal' }}
-          onClick={() => setDetailCostume(record)}
+          onClick={(e) => {
+            e.stopPropagation();
+            setDetailCostume(record);
+          }}
         >
           {name}
         </Button>
@@ -318,7 +317,14 @@ export function CostumeListTab({
             </Typography.Text>
           );
         }
-        const sortedSizes = [...record.sizes].sort((a, b) => {
+        // AC 3.1.6 AC3.5: Khi đang lọc theo Size, mỗi dòng chỉ hiển thị nhãn của size đó
+        const visibleSizes =
+          appliedFilter.size !== 'ALL'
+            ? record.sizes.filter(
+                (s) => s.size.toLowerCase() === appliedFilter.size.toLowerCase(),
+              )
+            : record.sizes;
+        const sortedSizes = [...visibleSizes].sort((a, b) => {
           const idxA = ALL_FILTER_SIZES.indexOf(a.size);
           const idxB = ALL_FILTER_SIZES.indexOf(b.size);
           if (idxA !== -1 && idxB !== -1) return idxA - idxB;
@@ -331,23 +337,38 @@ export function CostumeListTab({
             {sortedSizes.map((s) => {
               const hasStock = s.available > 0;
               return (
-                <Tag
+                <Tooltip
                   key={s.id}
-                  style={{
-                    marginInlineEnd: 0,
-                    border: 'none',
-                    borderRadius: token.borderRadiusSM,
-                    paddingInline: 6,
-                    fontWeight: 500,
-                    fontSize: token.fontSizeSM,
-                    backgroundColor: hasStock
-                      ? 'var(--app-color-success-bg)'
-                      : 'var(--app-color-error-bg)',
-                    color: hasStock ? token.colorSuccess : token.colorError,
-                  }}
+                  title={
+                    <div style={{ fontSize: token.fontSizeSM }}>
+                      <div>
+                        <strong>Size {s.size}</strong> (Tổng: {s.total})
+                      </div>
+                      <div>Sẵn sàng: {s.available}</div>
+                      <div>Đang giữ chỗ: {s.held}</div>
+                      <div>Đã để riêng: {s.reserved}</div>
+                      <div>Đang cho thuê: {s.renting}</div>
+                      <div>Đang xử lý: {s.processing}</div>
+                    </div>
+                  }
                 >
-                  {s.size}: {s.available}/{s.total}
-                </Tag>
+                  <Tag
+                    style={{
+                      marginInlineEnd: 0,
+                      border: 'none',
+                      borderRadius: token.borderRadiusSM,
+                      paddingInline: 6,
+                      fontWeight: 500,
+                      fontSize: token.fontSizeSM,
+                      backgroundColor: hasStock
+                        ? 'var(--app-color-success-bg)'
+                        : 'var(--app-color-error-bg)',
+                      color: hasStock ? token.colorSuccess : token.colorError,
+                    }}
+                  >
+                    {s.size}: {s.available}/{s.total}
+                  </Tag>
+                </Tooltip>
               );
             })}
           </Flex>
@@ -359,31 +380,32 @@ export function CostumeListTab({
       key: 'actions',
       width: 240,
       render: (_, record) => {
-        const hasExistingSizes = record.sizes.length > 0;
-        const canAccessInventorySetup = hasExistingSizes
-          ? canEditCostumeInfo
-          : canManageCostumes;
         return (
           <Flex align="center" gap={10} wrap={false}>
             <Button
               type="link"
               size="small"
               style={{ padding: 0, whiteSpace: 'nowrap' }}
-              onClick={() => setDetailCostume(record)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setDetailCostume(record);
+              }}
             >
               {MESSAGES.costumes.actions.viewDetail}
             </Button>
 
-            {canAccessInventorySetup && (
+            {/* AC 3.1.3 AC1: Chỉ Trưởng bộ phận Kho được khai báo & điều chỉnh tổng số lượng */}
+            {canEditCostumeInfo && (
               <Button
                 type="link"
                 size="small"
                 style={{ padding: 0, whiteSpace: 'nowrap' }}
-                onClick={() => navigate(`/admin/costumes/${record.id}/inventory`)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(`/admin/costumes/${record.id}/inventory`);
+                }}
               >
-                {hasExistingSizes
-                  ? MESSAGES.costumes.actions.editInventory
-                  : MESSAGES.costumes.actions.setupInventory}
+                {MESSAGES.costumes.actions.editInventory}
               </Button>
             )}
 
@@ -393,7 +415,10 @@ export function CostumeListTab({
                 type="link"
                 size="small"
                 style={{ padding: 0, whiteSpace: 'nowrap' }}
-                onClick={() => navigate(`/admin/costumes/${record.id}/edit`)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(`/admin/costumes/${record.id}/edit`);
+                }}
               >
                 {MESSAGES.costumes.actions.edit}
               </Button>
@@ -484,6 +509,17 @@ export function CostumeListTab({
             void fetchCostumes(page, appliedFilter, false);
           }}
           emptyMessage={emptyMessage}
+          emptyAction={
+            totalInSystem > 0 && hasActiveFilters ? (
+              <Button type="default" onClick={handleClearFilters}>
+                {MESSAGES.costumes.clearFilters}
+              </Button>
+            ) : undefined
+          }
+          onRow={(record) => ({
+            onClick: () => setDetailCostume(record),
+            style: { cursor: 'pointer' },
+          })}
           page={page}
           totalPages={totalPages}
           totalItems={totalItems}

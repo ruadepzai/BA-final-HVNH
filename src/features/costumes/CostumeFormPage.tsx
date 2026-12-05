@@ -85,7 +85,8 @@ export default function CostumeFormPage({ mode }: CostumeFormPageProps) {
   const { token } = theme.useToken();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { staffUser } = useAuth();
+  const { staffUser, hasStaffPermission } = useAuth();
+  const canEditInventory = hasStaffPermission('EDIT_COSTUME_INFO');
   const [form] = Form.useForm<CostumeFormValues>();
   const watchedName = Form.useWatch('name', form) ?? '';
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -352,9 +353,8 @@ export default function CostumeFormPage({ mode }: CostumeFormPageProps) {
   const handleCloseSuccessDialog = () => {
     const saved = successDialog.savedModel;
     setSuccessDialog({ open: false, savedModel: null });
-    if (!isEdit && saved) {
-      // AC 3.1.1 AC3.6 & BPMN bước 14: Điều hướng sang Thiết lập số lượng - [Mã mẫu] (3.1.4)
-      // TODO(open-question): Xem docs/OPEN_QUESTIONS.md mục 15 (AC 3.1.1 vs Wireframe 3.1.1).
+    if (!isEdit && saved && canEditInventory) {
+      // AC 3.1.3 AC1: Chỉ Trưởng bộ phận Kho có quyền Sửa số lượng; NV Kho quay về danh sách mẫu
       navigate(`/admin/costumes/${saved.id}/inventory`, { replace: true });
     } else {
       navigate('/admin/costumes', { replace: true });
@@ -711,8 +711,8 @@ export default function CostumeFormPage({ mode }: CostumeFormPageProps) {
             </Typography.Text>
             {!isEdit && (
               <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-                Mã mẫu được cấp: <strong>{successDialog.savedModel.code}</strong>.{' '}
-                {MESSAGES.costumes.form.createSuccessNextHint}
+                Mã mẫu được cấp: <strong>{successDialog.savedModel.code}</strong>.
+                {canEditInventory ? ` ${MESSAGES.costumes.form.createSuccessNextHint}` : ''}
               </Typography.Text>
             )}
           </Flex>

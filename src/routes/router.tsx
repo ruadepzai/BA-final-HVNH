@@ -331,7 +331,7 @@ export const router = createBrowserRouter([
       {
         path: 'costumes/:id/inventory',
         element: (
-          <RequirePermission permission="MANAGE_COSTUMES">
+          <RequirePermission permission="EDIT_COSTUME_INFO">
             <RouteSuspense>
               <CostumeInventorySetupPage />
             </RouteSuspense>

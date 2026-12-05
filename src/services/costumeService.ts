@@ -11,6 +11,7 @@ import {
 } from '@/constants/costumes';
 import { MESSAGES } from '@/constants/messages';
 import { hasPermission } from '@/constants/permissions';
+import type { AuditLogEntry } from '@/types/auditLog';
 import type { PermissionKey } from '@/types/auth';
 import type { PaginatedResult } from '@/types/common';
 import type {
@@ -19,11 +20,13 @@ import type {
   CostumeModel,
   CostumeSizeInventory,
   CreateCostumePayload,
+  InventoryAdjustmentChange,
   InventoryListFilter,
   InventoryRowView,
   InventorySetupRowInput,
   InventorySummaryTotals,
   InventoryTransitionEvent,
+  SaveInventorySetupResult,
   UpdateCostumePayload,
 } from '@/types/costume';
 import type { StaffAccount } from '@/types/staff';
@@ -483,18 +486,19 @@ export async function updateCostumeModel(
 }
 
 /**
- * 3.1.4 – Thiết lập tổng số lượng theo mẫu và size (NV Kho & Trưởng BP Kho).
- * - Khi giảm số lượng: bắt buộc Lý do giảm (<= 500 ký tự), chặn giảm thấp hơn (Đang giữ chỗ + Đã để riêng + Đang cho thuê).
+ * 3.1.3 (AC mới) – Sửa/Thiết lập tổng số lượng theo mẫu và size (CHỈ Trưởng bộ phận Kho).
+ * - Khi giảm tổng số lượng ở từng dòng size: bắt buộc Lý do giảm riêng cho từng dòng (<= 500 ký tự),
+ *   chặn giảm thấp hơn (Đang giữ chỗ + Đã để riêng + Đang cho thuê).
  * - Trừ phần giảm vào Đang xử lý trước (trường hợp hỏng không sửa được), phần dư trừ vào Sẵn sàng (không âm).
+ * - Ghi nhật ký thao tác "Sửa số lượng" (SET_INVENTORY) cho TỪNG size thay đổi (người thực hiện, mẫu, size, số cũ → mới, lý do giảm).
  */
 export async function saveCostumeInventorySetup(
   callerId: string,
   costumeId: string,
   rows: InventorySetupRowInput[],
-  decreaseReason: string,
-): Promise<CostumeSizeInventory[]> {
+): Promise<SaveInventorySetupResult> {
   await simulateNetworkDelay();
-  const caller = assertCallerWithPermission(callerId, 'MANAGE_COSTUMES');
+  const caller = assertCallerWithPermission(callerId, 'EDIT_COSTUME_INFO');
 
   const costume = mockDb.costumeModels.find((c) => c.id === costumeId);
   if (!costume) {
@@ -503,23 +507,10 @@ export async function saveCostumeInventorySetup(
 
   const existingRows = mockDb.inventories.filter((inv) => inv.costumeId === costumeId);
   const existingById = new Map(existingRows.map((r) => [r.id, r]));
-  const isEditingExistingSetup = existingRows.length > 0;
-  const canEditOrDeleteExisting = hasPermission(
-    caller.department,
-    caller.role,
-    'EDIT_COSTUME_INFO',
-  );
-
-  // Lead chốt: Thiết lập số lượng mới cho phép NV Kho & Trưởng BP Kho; Sửa/Xóa số lượng đã có chỉ Trưởng BP Kho
-  if (isEditingExistingSetup && !canEditOrDeleteExisting) {
-    throw new ServiceError('FORBIDDEN', MESSAGES.auth.forbiddenMessage);
-  }
 
   const fieldErrors: Record<string, string> = {};
   const seenSizes = new Set<string>();
   const keptExistingIds = new Set<string>();
-  let hasAnyDecrease = false;
-  const changeLogs: string[] = [];
 
   for (let i = 0; i < rows.length; i += 1) {
     const row = rows[i];
@@ -552,7 +543,12 @@ export async function saveCostumeInventorySetup(
           MESSAGES.costumes.inventorySetup.quantityBelowCommitted(minCommitted);
       }
       if (row.total < existing.total) {
-        hasAnyDecrease = true;
+        const trimmedReason = (row.decreaseReason ?? '').trim();
+        if (!trimmedReason) {
+          fieldErrors[`row_${i}_reason`] = MESSAGES.costumes.inventorySetup.decreaseReasonRequired;
+        } else if (trimmedReason.length > MAX_DECREASE_REASON_LENGTH) {
+          fieldErrors[`row_${i}_reason`] = MESSAGES.costumes.inventorySetup.decreaseReasonMaxLength;
+        }
       }
     }
   }
@@ -569,20 +565,12 @@ export async function saveCostumeInventorySetup(
     }
   }
 
-  const trimmedReason = decreaseReason.trim();
-  if (hasAnyDecrease) {
-    if (!trimmedReason) {
-      fieldErrors.decreaseReason = MESSAGES.costumes.inventorySetup.decreaseReasonRequired;
-    } else if (trimmedReason.length > MAX_DECREASE_REASON_LENGTH) {
-      fieldErrors.decreaseReason = MESSAGES.costumes.inventorySetup.decreaseReasonMaxLength;
-    }
-  }
-
   if (Object.keys(fieldErrors).length > 0) {
     throw new ServiceError('VALIDATION', Object.values(fieldErrors)[0], fieldErrors);
   }
 
   const nowIso = new Date().toISOString();
+  const changes: InventoryAdjustmentChange[] = [];
 
   // Xóa các size đã bị loại bỏ (không vướng đơn & không đang xử lý)
   if (removedExistingRows.length > 0) {
@@ -593,7 +581,20 @@ export async function saveCostumeInventorySetup(
       }
     }
     for (const rem of removedExistingRows) {
-      changeLogs.push(`Xóa Size ${rem.size} (trước đó: ${rem.total})`);
+      changes.push({
+        size: rem.size,
+        action: 'DELETE',
+        oldTotal: rem.total,
+        newTotal: 0,
+      });
+      recordAuditLog({
+        actorId: caller.id,
+        actorName: caller.fullName,
+        actorCode: caller.employeeCode,
+        eventType: 'SET_INVENTORY',
+        target: costume.code,
+        content: `Sửa số lượng ${costume.code} – ${costume.name} | Xóa Size ${rem.size} (${rem.total} → 0).`,
+      });
     }
   }
 
@@ -605,16 +606,34 @@ export async function saveCostumeInventorySetup(
       if (existing.total !== row.total) {
         const oldTotal = existing.total;
         const delta = row.total - oldTotal;
+        const trimmedReason = (row.decreaseReason ?? '').trim();
         existing.total = row.total;
 
         if (delta < 0) {
-          // AC 3.1.4 AC4.2: Khi giảm, trừ vào Đang xử lý trước, phần còn lại trừ vào Sẵn sàng
+          // AC 3.1.3 AC4.2: Khi giảm, trừ vào Đang xử lý trước, phần còn lại trừ vào Sẵn sàng
           const reduction = Math.abs(delta);
           const deductedFromProcessing = Math.min(existing.processing, reduction);
           existing.processing -= deductedFromProcessing;
         }
         recalculateAvailableAndValidate(existing);
-        changeLogs.push(`Size ${existing.size}: ${oldTotal} → ${row.total}`);
+
+        changes.push({
+          size: existing.size,
+          action: delta < 0 ? 'DECREASE' : 'INCREASE',
+          oldTotal,
+          newTotal: row.total,
+          reason: delta < 0 ? trimmedReason : undefined,
+        });
+
+        const reasonPart = delta < 0 ? ` · Lý do giảm: ${trimmedReason}` : '';
+        recordAuditLog({
+          actorId: caller.id,
+          actorName: caller.fullName,
+          actorCode: caller.employeeCode,
+          eventType: 'SET_INVENTORY',
+          target: costume.code,
+          content: `Sửa số lượng ${costume.code} – ${costume.name} | Size ${existing.size}: ${oldTotal} → ${row.total}${reasonPart}.`,
+        });
       }
     } else {
       const createdInv: CostumeSizeInventory = {
@@ -632,25 +651,41 @@ export async function saveCostumeInventorySetup(
       };
       mockDb.nextInventorySequence += 1;
       mockDb.inventories.push(createdInv);
-      changeLogs.push(`Thêm Size ${cleanSize}: 0 → ${row.total}`);
+
+      changes.push({
+        size: cleanSize,
+        action: 'ADD',
+        oldTotal: 0,
+        newTotal: row.total,
+      });
+
+      recordAuditLog({
+        actorId: caller.id,
+        actorName: caller.fullName,
+        actorCode: caller.employeeCode,
+        eventType: 'SET_INVENTORY',
+        target: costume.code,
+        content: `Sửa số lượng ${costume.code} – ${costume.name} | Thêm Size ${cleanSize}: 0 → ${row.total}.`,
+      });
     }
   }
 
-  if (changeLogs.length > 0) {
-    const reasonSuffix = hasAnyDecrease ? `. Lý do giảm: ${trimmedReason}` : '';
-    recordAuditLog({
-      actorId: caller.id,
-      actorName: caller.fullName,
-      actorCode: caller.employeeCode,
-      eventType: 'SET_INVENTORY',
-      target: costume.code,
-      content: `Thiết lập số lượng ${costume.code} – ${costume.name}: ${changeLogs.join('; ')}${reasonSuffix}.`,
-    });
-  }
+  return {
+    inventories: mockDb.inventories
+      .filter((inv) => inv.costumeId === costumeId)
+      .map((inv) => ({ ...inv })),
+    changes,
+  };
+}
 
-  return mockDb.inventories
-    .filter((inv) => inv.costumeId === costumeId)
-    .map((inv) => ({ ...inv }));
+/**
+ * 3.1.3 AC4.7 – Đọc lịch sử điều chỉnh tổng số lượng của một mẫu để hiển thị trong cửa sổ Chi tiết mẫu.
+ */
+export function getCostumeInventoryHistorySync(costumeCode: string): AuditLogEntry[] {
+  return mockDb.auditLogs
+    .filter((entry) => entry.eventType === 'SET_INVENTORY' && entry.target === costumeCode)
+    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    .map((entry) => ({ ...entry }));
 }
 
 export interface InventoryListResult extends PaginatedResult<InventoryRowView> {

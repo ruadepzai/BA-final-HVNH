@@ -113,6 +113,20 @@ export interface InventorySetupRowInput {
   id?: string;
   size: string;
   total: number;
+  decreaseReason?: string;
+}
+
+export interface InventoryAdjustmentChange {
+  size: string;
+  action: 'ADD' | 'INCREASE' | 'DECREASE' | 'DELETE';
+  oldTotal: number;
+  newTotal: number;
+  reason?: string;
+}
+
+export interface SaveInventorySetupResult {
+  inventories: CostumeSizeInventory[];
+  changes: InventoryAdjustmentChange[];
 }
 
 export interface ProcessingListFilter {

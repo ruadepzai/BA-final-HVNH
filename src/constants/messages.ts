@@ -256,7 +256,7 @@ export const MESSAGES = {
     searchPlaceholder: 'Tìm theo mã mẫu, tên mẫu...',
     allCategories: 'Tất cả loại',
     allSizes: 'Tất cả size',
-    allInventoryStatus: 'Tất cả tình trạng',
+    allInventoryStatus: 'Khả dụng: tất cả',
     statusFilterOptions: {
       HAS_AVAILABLE: 'Còn Sẵn sàng',
       OUT_OF_AVAILABLE: 'Hết Sẵn sàng',
@@ -314,7 +314,7 @@ export const MESSAGES = {
       editSubmit: 'Lưu thay đổi',
       createSuccessTitle: 'Thêm mẫu trang phục thành công!',
       createSuccessDesc: (name: string) => `Mẫu “${name}” đã được thêm vào hệ thống.`,
-      createSuccessNextHint: 'Nhấn Đóng để chuyển sang màn Thiết lập số lượng cho mẫu vừa thêm.',
+      createSuccessNextHint: 'Nhấn Đóng để chuyển sang màn Sửa số lượng cho mẫu vừa thêm.',
       editSuccessTitle: 'Cập nhật mẫu trang phục thành công!',
       editSuccessDesc: (code: string, name: string) =>
         `Thông tin mẫu ${code} – “${name}” đã được cập nhật. Các đơn thuê đã tạo trước đó giữ nguyên giá đã chốt.`,
@@ -335,16 +335,18 @@ export const MESSAGES = {
     },
     detail: {
       title: 'Chi tiết mẫu trang phục',
-      sizeTableTitle: 'Tình trạng số lượng theo từng Size',
+      sizeTableTitle: 'Số lượng theo từng Size',
+      historyTableTitle: 'Lịch sử điều chỉnh số lượng',
+      noHistoryNotice: 'Chưa có lịch sử điều chỉnh số lượng.',
       noSizesNotice: 'Mẫu trang phục này chưa được thiết lập size và số lượng.',
       noDescription: 'Chưa có mô tả.',
     },
     inventorySetup: {
-      title: (code: string) => `Thiết lập số lượng - ${code}`,
+      title: (code: string) => `Sửa số lượng - ${code}`,
       editTitle: (code: string) => `Sửa số lượng - ${code}`,
       subtitle: 'Khai báo danh sách size và điều chỉnh tổng số lượng cho từng cặp mẫu + size.',
       addSizeButton: 'Thêm size',
-      saveButton: 'Lưu thiết lập',
+      saveButton: 'Lưu thay đổi',
       saveEditButton: 'Lưu thay đổi',
       sizeColumn: 'Size',
       sizePlaceholder: 'Chọn size phù hợp loại sản phẩm',
@@ -357,6 +359,8 @@ export const MESSAGES = {
       decreaseReasonLabel: 'Lý do giảm số lượng',
       decreaseReasonPlaceholder:
         'Nhập lý do giảm tổng số lượng (VD: Trang phục hỏng không sửa được, ngừng cho thuê mẫu...)',
+      decreaseConfirmTitle: 'Xác nhận giảm số lượng',
+      decreaseConfirmIntro: 'Vui lòng kiểm tra lại các size bị giảm tổng số lượng trước khi lưu:',
       successTitle: 'Cập nhật số lượng trang phục thành công!',
       successDesc: 'Số lượng theo size và số lượng Sẵn sàng đã được đồng bộ.',
       sizeRequired: 'Vui lòng chọn size.',
@@ -853,7 +857,7 @@ export const MESSAGES = {
   customersAdmin: {
     breadcrumbRoot: 'KHÁCH HÀNG',
     listTitle: 'Hồ sơ khách hàng',
-    searchPlaceholder: 'Tìm theo mã khách, họ tên hoặc SĐT',
+    searchPlaceholder: 'Tìm theo số điện thoại hoặc mã khách hàng',
     keywordMaxError: 'Từ khóa tối đa 255 ký tự.',
     emptyMessage: 'Không tìm thấy hồ sơ khách phù hợp.',
     detailTitle: 'Chi tiết hồ sơ khách hàng',
@@ -861,32 +865,17 @@ export const MESSAGES = {
     accountHasLogin: 'Đã có',
     accountNoLogin: 'Chưa có',
     accountStatusLabel: 'Tài khoản',
-    internalSectionTitle: 'Thông tin nội bộ (chỉ nhân viên thấy)',
-    customerTypeLabel: 'Loại khách',
-    customerTypeLabels: {
-      INDIVIDUAL: 'Cá nhân',
-      GROUP: 'Nhóm',
-      ORGANIZATION: 'Tổ chức',
-    },
-    internalNoteLabel: 'Ghi chú về khách',
-    internalNotePlaceholder:
-      'Ghi chú rủi ro (tranh chấp cọc, làm rách, mất phụ kiện, trả trễ...) tối đa 500 ký tự',
-    internalNoteMaxError: 'Ghi chú tối đa 500 ký tự.',
-    idVerifiedLabel: 'Đã đối chiếu giấy tờ',
-    idVerifiedHint: 'Chỉ ghi nhận đã xem giấy tờ, không lưu số hay ảnh CCCD/CMND.',
-    idVerifiedYes: 'Có',
-    idVerifiedNo: 'Không',
     issueTempPasswordButton: 'Cấp mật khẩu tạm',
     issueTempConfirmTitle: 'Xác nhận cấp mật khẩu tạm',
     issueTempConfirmContent: (code: string, name: string) =>
-      `Bạn có chắc chắn muốn cấp mật khẩu tạm cho khách ${code} – ${name}?`,
+      `Bạn có chắc chắn muốn cấp mật khẩu tạm cho khách hàng ${code} – ${name}?`,
     issueTempConfirmOk: 'Đồng ý',
     issueTempResultTitle: 'Mật khẩu tạm của khách hàng',
     issueTempResultNote:
-      'Mật khẩu chỉ hiển thị một lần. Khách bắt buộc đổi mật khẩu ở lần đăng nhập tiếp theo.',
-    issueTempSuccessToast: 'Đã cấp mật khẩu tạm cho tài khoản khách.',
+      'Mật khẩu chỉ hiển thị một lần. Khách hàng bắt buộc đổi mật khẩu ở lần đăng nhập tiếp theo.',
+    issueTempSuccessToast: 'Đã cấp mật khẩu tạm cho tài khoản khách hàng.',
     noLoginAccountForTempPasswordError:
-      'Hồ sơ khách chưa có tài khoản đăng nhập nên không thể cấp mật khẩu tạm.',
+      'Hồ sơ khách hàng chưa có tài khoản đăng nhập nên không thể cấp mật khẩu tạm.',
   },
 
   notifications: {

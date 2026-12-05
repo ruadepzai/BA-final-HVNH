@@ -73,7 +73,7 @@ export function sweepExpiredPendingDepositOrders(): RentalOrderRecord[] {
       code: 'TB-K2',
       title: MESSAGES.deposit.tbK2Title,
       content: MESSAGES.deposit.tbK2Content(order.orderCode),
-      targetPath: '/my-orders',
+      targetPath: `/my-orders/${order.id}`,
       dedupKey: `TB-K2:${order.id}`,
     });
 
@@ -234,7 +234,7 @@ export async function uploadOrderBill(
     createdAt: nowIso,
   });
 
-  // TODO(open-question): Gửi TB-N1 cho Kế toán trỏ tới /admin/orders?status=PENDING_CONFIRMATION theo docs/06 R10 & AC-7.1.2-02.3 (docs/OPEN_QUESTIONS.md mục 26 & 29).
+  // Gửi TB-N1 cho Kế toán mở thẳng màn hình Đối soát giao dịch (5.1.2) theo US 7.1.2 đã chốt
   pushInternalNotification(['ACCOUNTANT'], {
     code: 'TB-N1',
     title: MESSAGES.deposit.tbN1Title,
@@ -242,7 +242,7 @@ export async function uploadOrderBill(
       order.orderCode,
       formatVndNumber(order.scheduleDeposit),
     ),
-    targetPath: '/admin/orders?status=PENDING_CONFIRMATION',
+    targetPath: '/admin/reconciliation',
     dedupKey: `TB-N1:${order.id}`,
   });
 

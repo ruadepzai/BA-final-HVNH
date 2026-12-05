@@ -14,7 +14,7 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   LOGIN: 'Đăng nhập',
   CREATE_COSTUME: 'Thêm mẫu trang phục',
   UPDATE_COSTUME: 'Sửa mẫu trang phục',
-  SET_INVENTORY: 'Thiết lập số lượng',
+  SET_INVENTORY: 'Sửa số lượng',
   COMPLETE_CARE: 'Chuyển sang Sẵn sàng',
   CONFIRM_HANDOVER: 'Xác nhận giao trang phục',
   CONFIRM_RETURN: 'Xác nhận nhận lại trang phục',

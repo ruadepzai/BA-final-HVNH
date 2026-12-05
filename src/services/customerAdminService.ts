@@ -4,7 +4,6 @@ import type { PermissionKey } from '@/types/auth';
 import type { PaginatedResult } from '@/types/common';
 import type {
   CustomerProfile,
-  CustomerType,
   StaffCustomerEditPermissions,
 } from '@/types/customer';
 import type { StaffAccount } from '@/types/staff';
@@ -39,15 +38,15 @@ function assertStaffWithPermission(
 }
 
 /**
- * Ma trận quyền chỉnh sửa hồ sơ khách & cấp MK tạm theo AC-1.1.5 đầu mục & AC-1.1.6-06 & AC-1.1.7-01:
- * - Chủ cửa hàng: sửa Họ tên, SĐT, Địa chỉ + 3 trường nội bộ cho MỌI hồ sơ; cấp MK tạm nếu đã có TK.
+ * Ma trận quyền chỉnh sửa hồ sơ khách & cấp MK tạm theo US 1.1.5 / 1.1.6 / 1.1.7 (bản đã rà soát):
+ * - Chủ cửa hàng: sửa Họ tên, SĐT, Địa chỉ cho MỌI hồ sơ; cấp MK tạm nếu đã có TK.
  * - Trưởng bộ phận Kinh doanh:
- *   + Hồ sơ chưa có TK: sửa Họ tên, SĐT, Địa chỉ + 3 trường nội bộ.
- *   + Hồ sơ đã có TK: sửa SĐT + 3 trường nội bộ (Họ tên, Địa chỉ chỉ đọc); cấp MK tạm.
- * - NV Kinh doanh:
- *   + Hồ sơ chưa có TK: sửa Họ tên, SĐT, Địa chỉ + 3 trường nội bộ.
- *   + Hồ sơ đã có TK: chỉ sửa 3 trường nội bộ (Họ tên, SĐT, Địa chỉ chỉ đọc).
- * - NV Kho, Kế toán, Thu ngân, Trưởng BP khác: chỉ xem.
+ *   + Hồ sơ chưa có TK: sửa Họ tên, SĐT, Địa chỉ.
+ *   + Hồ sơ đã có TK: chỉ sửa SĐT (Họ tên, Địa chỉ chỉ đọc); cấp MK tạm.
+ * - Nhân viên Kinh doanh:
+ *   + Hồ sơ chưa có TK: sửa Họ tên, SĐT, Địa chỉ.
+ *   + Hồ sơ đã có TK: chỉ xem (không sửa được SĐT, Họ tên, Địa chỉ; không cấp MK tạm).
+ * - Nhân viên Kho, Kế toán, Thu ngân, Trưởng bộ phận khác: chỉ xem & tìm kiếm (1.1.6).
  */
 export function resolveStaffCustomerPermissions(
   staff: Pick<StaffAccount, 'department' | 'role'> | null | undefined,
@@ -59,7 +58,6 @@ export function resolveStaffCustomerPermissions(
       canEditFullName: false,
       canEditPhone: false,
       canEditAddress: false,
-      canEditInternalFields: false,
       canIssueTempPassword: false,
     };
   }
@@ -74,7 +72,6 @@ export function resolveStaffCustomerPermissions(
       canEditFullName: true,
       canEditPhone: true,
       canEditAddress: true,
-      canEditInternalFields: true,
       canIssueTempPassword: customer.hasLoginAccount,
     };
   }
@@ -85,19 +82,17 @@ export function resolveStaffCustomerPermissions(
       canEditFullName: !customer.hasLoginAccount,
       canEditPhone: true,
       canEditAddress: !customer.hasLoginAccount,
-      canEditInternalFields: true,
       canIssueTempPassword: customer.hasLoginAccount,
     };
   }
 
   if (isSalesStaff) {
-    // Lead chốt (bảng quyền Hồ sơ khách hàng): NV Kinh doanh chỉ Xem & tìm, không Chỉnh sửa, không Cấp MK tạm
+    const canEditNoAccount = !customer.hasLoginAccount;
     return {
-      canEdit: false,
-      canEditFullName: false,
-      canEditPhone: false,
-      canEditAddress: false,
-      canEditInternalFields: false,
+      canEdit: canEditNoAccount,
+      canEditFullName: canEditNoAccount,
+      canEditPhone: canEditNoAccount,
+      canEditAddress: canEditNoAccount,
       canIssueTempPassword: false,
     };
   }
@@ -107,7 +102,6 @@ export function resolveStaffCustomerPermissions(
     canEditFullName: false,
     canEditPhone: false,
     canEditAddress: false,
-    canEditInternalFields: false,
     canIssueTempPassword: false,
   };
 }
@@ -122,19 +116,16 @@ function toStaffCustomerView(c: CustomerProfile): StaffCustomerView {
     phone: c.phone,
     address: c.address,
     hasLoginAccount: c.hasLoginAccount,
-    customerType: c.customerType,
-    internalNote: c.internalNote,
-    idVerified: c.idVerified,
     mustChangePassword: c.mustChangePassword,
     createdAt: c.createdAt,
   };
 }
 
 /**
- * 1.1.6 – Tìm kiếm hồ sơ khách cho nhân viên nội bộ:
+ * 1.1.6 – Tìm kiếm hồ sơ khách cho Nhân viên của Tiệm:
  * - Quyền: VIEW_CUSTOMERS (mọi vai trò nội bộ ở mức xem).
- * - CHỈ tìm theo Số điện thoại hoặc Mã khách (không tìm theo Họ tên theo AC-1.1.6-03.6 ĐX-18).
- * - Không phân biệt chữ hoa/thường, tối đa 255 ký tự, trống thì hiện toàn bộ, 10 dòng/trang.
+ * - CHỈ tìm theo Số điện thoại hoặc Mã khách hàng (không tìm theo Họ tên).
+ * - Không phân biệt chữ hoa/thường và dấu tiếng Việt, tối đa 255 ký tự, trống thì hiện toàn bộ, 10 dòng/trang.
  */
 export async function searchCustomersForStaff(
   callerId: string,
@@ -155,16 +146,14 @@ export async function searchCustomersForStaff(
     });
   }
 
-  const kw = rawKeyword.trim().toLowerCase();
   const normalizedKw = normalizeVietnameseText(rawKeyword);
 
   const filtered = mockDb.customers
     .filter((cus) => {
-      if (!kw) return true;
+      if (!normalizedKw) return true;
       return (
-        cus.phone.toLowerCase().includes(kw) ||
-        cus.customerCode.toLowerCase().includes(kw) ||
-        normalizeVietnameseText(cus.fullName).includes(normalizedKw)
+        normalizeVietnameseText(cus.phone).includes(normalizedKw) ||
+        normalizeVietnameseText(cus.customerCode).includes(normalizedKw)
       );
     })
     .sort((a, b) => a.customerCode.localeCompare(b.customerCode));
@@ -214,9 +203,6 @@ export interface UpdateCustomerByStaffPayload {
   fullName?: string;
   phone?: string;
   address?: string;
-  customerType?: CustomerType;
-  internalNote?: string;
-  idVerified?: boolean;
 }
 
 /**
@@ -291,25 +277,6 @@ export async function updateCustomerByStaff(
     }
   }
 
-  const nextCustomerType: CustomerType =
-    perms.canEditInternalFields && payload.customerType !== undefined
-      ? payload.customerType
-      : customer.customerType;
-
-  const nextInternalNote =
-    perms.canEditInternalFields && payload.internalNote !== undefined
-      ? payload.internalNote.trim()
-      : customer.internalNote;
-
-  if (perms.canEditInternalFields && nextInternalNote.length > 500) {
-    fieldErrors.internalNote = MESSAGES.customersAdmin.internalNoteMaxError;
-  }
-
-  const nextIdVerified =
-    perms.canEditInternalFields && payload.idVerified !== undefined
-      ? payload.idVerified
-      : customer.idVerified;
-
   if (Object.keys(fieldErrors).length > 0) {
     throw new ServiceError('VALIDATION', Object.values(fieldErrors)[0], fieldErrors);
   }
@@ -328,22 +295,6 @@ export async function updateCustomerByStaff(
       `Địa chỉ: "${customer.address || '(trống)'}" → "${nextAddress || '(trống)'}"`,
     );
     customer.address = nextAddress;
-  }
-  if (customer.customerType !== nextCustomerType) {
-    changes.push(
-      `Loại khách: "${MESSAGES.customersAdmin.customerTypeLabels[customer.customerType]}" → "${MESSAGES.customersAdmin.customerTypeLabels[nextCustomerType]}"`,
-    );
-    customer.customerType = nextCustomerType;
-  }
-  if (customer.internalNote !== nextInternalNote) {
-    changes.push('Cập nhật Ghi chú về khách');
-    customer.internalNote = nextInternalNote;
-  }
-  if (customer.idVerified !== nextIdVerified) {
-    changes.push(
-      `Đã đối chiếu giấy tờ: ${customer.idVerified ? 'Có' : 'Không'} → ${nextIdVerified ? 'Có' : 'Không'}`,
-    );
-    customer.idVerified = nextIdVerified;
   }
 
   if (changes.length > 0) {

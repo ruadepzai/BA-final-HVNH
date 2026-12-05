@@ -1,11 +1,13 @@
 import { Table } from 'antd';
 import type { TableProps } from 'antd';
+import type { ReactNode } from 'react';
 import { EmptyState } from './EmptyState';
 import { LoadErrorState } from './ErrorBanner';
 import { PaginationBar } from './PaginationBar';
 
 export interface DataTableProps<T extends object> extends Omit<TableProps<T>, 'pagination'> {
   emptyMessage?: string;
+  emptyAction?: ReactNode;
   loadError?: string | null;
   onRetry?: () => void;
   page?: number;
@@ -22,6 +24,7 @@ export interface DataTableProps<T extends object> extends Omit<TableProps<T>, 'p
  */
 export function DataTable<T extends object>({
   emptyMessage,
+  emptyAction,
   loadError,
   onRetry,
   page,
@@ -51,7 +54,7 @@ export function DataTable<T extends object>({
         pagination={false}
         scroll={{ x: 'max-content' }}
         locale={{
-          emptyText: <EmptyState message={emptyMessage} />,
+          emptyText: <EmptyState message={emptyMessage} action={emptyAction} />,
         }}
         {...rest}
       />

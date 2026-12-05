@@ -395,7 +395,7 @@ export async function reviewCancelRequest(
     code: 'TB-K3',
     title: MESSAGES.deposit.tbK3Title,
     content: MESSAGES.deposit.tbK3Content(order.orderCode, request.reason),
-    targetPath: '/my-orders',
+    targetPath: `/my-orders/${order.id}`,
     dedupKey: `TB-K3:${order.id}:${request.id}`,
   });
 
