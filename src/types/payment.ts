@@ -14,7 +14,7 @@ export interface PaymentRecord {
   reconciliationId: string | null;
 }
 
-export type ReconciliationSource = 'ONLINE_BILL' | 'COUNTER_TRANSFER';
+export type ReconciliationSource = 'ONLINE_BILL';
 
 export type ReconciliationTransactionStatus = 'PENDING' | 'MATCHED' | 'MISMATCHED';
 

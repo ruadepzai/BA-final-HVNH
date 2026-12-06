@@ -22,6 +22,7 @@ import {
   type AuditActorOption,
 } from '@/services/auditLogService';
 import { ServiceError } from '@/services/delay';
+import { ENABLE_DEMO_UI } from '@/constants/featureFlags';
 import type { AuditEventType, AuditLogEntry } from '@/types/auditLog';
 import {
   formatAuditTimestamp,
@@ -36,7 +37,7 @@ interface AppliedAuditFilter {
   eventType: AuditEventType | 'ALL';
 }
 
-const ENABLE_DEMO_CONTROLS = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
+const ENABLE_DEMO_CONTROLS = ENABLE_DEMO_UI;
 
 /**
  * 2.1.3 – Màn hình Xem nhật ký thao tác (chỉ Chủ cửa hàng).

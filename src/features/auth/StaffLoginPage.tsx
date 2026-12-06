@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ErrorBanner, PasswordInput } from '@/components';
 import { getRoleDisplayLabel } from '@/constants/departments';
+import { ENABLE_DEMO_UI } from '@/constants/featureFlags';
 import { MESSAGES } from '@/constants/messages';
 import { useAuth } from '@/contexts/useAuth';
 import { ServiceError } from '@/services/delay';
@@ -24,7 +25,7 @@ interface LoginFormValues {
   password: string;
 }
 
-const ENABLE_DEMO_LOGIN = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
+const ENABLE_DEMO_LOGIN = ENABLE_DEMO_UI;
 
 /**
  * 1.2.4 – Màn hình Đăng nhập tài khoản nhân viên.
@@ -152,13 +153,6 @@ export default function StaffLoginPage() {
               Hệ thống quản lý cho thuê trang phục nội bộ – kiểm soát đơn thuê, kho trang phục,
               khách hàng, đối soát và nhật ký vận hành.
             </Typography.Paragraph>
-            <Button
-              type="default"
-              onClick={() => navigate('/')}
-              style={{ alignSelf: 'flex-start', marginTop: token.paddingSM }}
-            >
-              {MESSAGES.layout.internal.goToCustomerPortal}
-            </Button>
           </Flex>
         </Card>
 

@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DataTable, SearchInput, StepDateInput } from '@/components';
 import { MESSAGES } from '@/constants/messages';
 import { useAuth } from '@/contexts/useAuth';
+import { ENABLE_DEMO_UI } from '@/constants/featureFlags';
 import { ServiceError } from '@/services/delay';
 import {
   RECONCILIATION_PAGE_SIZE,
@@ -31,7 +32,7 @@ import { formatVndNumber } from '@/utils/string';
 import { MAX_SEARCH_KEYWORD_LENGTH } from '@/utils/validation';
 import { ReconcileTransactionModal } from './ReconcileTransactionModal';
 
-const ENABLE_DEMO_CONTROLS = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
+const ENABLE_DEMO_CONTROLS = ENABLE_DEMO_UI;
 
 /**
  * 5.1.2 (SCR-5.1.2-01) – Màn hình Đối soát cọc và chuyển khoản (TÀI CHÍNH > Đối soát):
@@ -179,7 +180,7 @@ export default function ReconciliationPage() {
       key: 'bill',
       width: 130,
       render: (_, record) =>
-        record.source === 'ONLINE_BILL' && record.billImageUrl ? (
+        record.billImageUrl ? (
           <div onClick={(e) => e.stopPropagation()}>
             <Image
               src={record.billImageUrl}
@@ -194,9 +195,7 @@ export default function ReconciliationPage() {
             />
           </div>
         ) : (
-          <Tag style={{ marginInlineEnd: 0 }}>
-            {MESSAGES.reconciliation.sourceCounterLabel}
-          </Tag>
+          <Typography.Text type="secondary">—</Typography.Text>
         ),
     },
     {

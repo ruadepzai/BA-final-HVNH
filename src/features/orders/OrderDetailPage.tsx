@@ -131,9 +131,10 @@ export default function OrderDetailPage() {
     canRecordPayment && order.status !== 'CANCELLED' && !isOnlineDepositPending;
   const isPaidInFull = order.status !== 'CANCELLED' && order.remainingAmount === 0;
 
-  // 5.1.2: Kế toán thấy nút Đối soát khi có giao dịch chưa khớp của đơn
+  // 5.1.2: Kế toán thấy nút Đối soát khi có giao dịch chưa khớp của đơn đặt trực tuyến
   const showReconcileButton =
     canReconcile &&
+    order.orderType === 'ONLINE' &&
     latestReconciliation !== null &&
     latestReconciliation.status !== 'MATCHED' &&
     order.status !== 'CANCELLED';

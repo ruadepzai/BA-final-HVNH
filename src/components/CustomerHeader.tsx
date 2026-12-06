@@ -240,10 +240,6 @@ export function CustomerHeader() {
                 </Button>
               </>
             )}
-
-            <Button type="link" onClick={() => navigate('/admin/login')}>
-              {MESSAGES.layout.customer.staffPortal}
-            </Button>
           </Space>
         ) : (
           <Button
@@ -355,17 +351,6 @@ export function CustomerHeader() {
               </Button>
             </>
           )}
-
-          <Button
-            block
-            type="link"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              navigate('/admin/login');
-            }}
-          >
-            {MESSAGES.layout.customer.staffPortal}
-          </Button>
         </Flex>
       </Drawer>
     </header>

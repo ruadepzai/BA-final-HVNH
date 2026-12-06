@@ -41,6 +41,7 @@ import type {
   TempPasswordResult,
   UpdateStaffPayload,
 } from '@/types/staff';
+import { ENABLE_DEMO_UI } from '@/constants/featureFlags';
 import { validateSearchKeyword } from '@/utils/validation';
 import { LockStaffModal } from './LockStaffModal';
 import { StaffFormModal } from './StaffFormModal';
@@ -53,7 +54,7 @@ interface AppliedFilterState {
   status: StaffStatus | 'ALL';
 }
 
-const ENABLE_DEMO_CONTROLS = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
+const ENABLE_DEMO_CONTROLS = ENABLE_DEMO_UI;
 
 /**
  * 1.2.7 – Màn hình Danh sách tài khoản nhân viên (tích hợp 1.2.1, 1.2.2, 1.2.3, 1.2.6).

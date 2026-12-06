@@ -37,6 +37,7 @@ import {
   formatDateTime,
   validateFilterDateRange,
 } from '@/utils/date';
+import { ENABLE_DEMO_UI } from '@/constants/featureFlags';
 import { formatVndNumber } from '@/utils/string';
 import { MAX_SEARCH_KEYWORD_LENGTH } from '@/utils/validation';
 
@@ -50,7 +51,7 @@ interface AppliedOrderFilter {
   returnDateOnly?: string;
 }
 
-const ENABLE_DEMO_CONTROLS = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
+const ENABLE_DEMO_CONTROLS = ENABLE_DEMO_UI;
 
 const ALL_STATUSES: OrderStatus[] = [
   'PENDING_DEPOSIT',

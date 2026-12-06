@@ -13,6 +13,7 @@ import {
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ErrorBanner, PasswordInput } from '@/components';
+import { ENABLE_DEMO_UI } from '@/constants/featureFlags';
 import { MESSAGES } from '@/constants/messages';
 import { useAuth } from '@/contexts/useAuth';
 import { ServiceError } from '@/services/delay';
@@ -21,7 +22,7 @@ import {
   TEMP_CUSTOMER_DEMO_PASSWORD,
 } from '@/services/mockDb';
 
-const ENABLE_DEMO_LOGIN = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
+const ENABLE_DEMO_LOGIN = ENABLE_DEMO_UI;
 
 interface LoginFormValues {
   phone: string;

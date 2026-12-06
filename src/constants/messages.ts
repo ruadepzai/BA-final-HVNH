@@ -784,7 +784,6 @@ export const MESSAGES = {
       MATCHED: 'Đã đối soát',
       MISMATCHED: 'Không khớp',
     },
-    sourceCounterLabel: 'Tại quầy',
     emptyInitial: 'Chưa có giao dịch nào.',
     emptyFiltered: 'Không tìm thấy kết quả phù hợp. Hãy đổi từ khóa hoặc bộ lọc.',
     viewAction: 'Xem',

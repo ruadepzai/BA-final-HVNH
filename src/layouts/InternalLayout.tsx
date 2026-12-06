@@ -174,10 +174,6 @@ export function InternalLayout() {
         </Flex>
 
         <Space size={token.padding}>
-          <Button type="link" size="small" onClick={() => navigate('/')}>
-            {MESSAGES.layout.internal.goToCustomerPortal}
-          </Button>
-
           <Tooltip title={MESSAGES.layout.internal.notificationsTooltip}>
             <Badge
               count={unreadInternalNotificationCount}

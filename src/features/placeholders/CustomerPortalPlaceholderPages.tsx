@@ -1,9 +1,10 @@
 import { Button, Card, Flex, Space, Tag, Typography, theme } from 'antd';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PlaceholderPage } from '@/components';
+import { ENABLE_DEMO_UI } from '@/constants/featureFlags';
 import { useAuth } from '@/contexts/useAuth';
 
-const ENABLE_DEMO_LOGIN = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
+const ENABLE_DEMO_LOGIN = ENABLE_DEMO_UI;
 
 /**
  * Màn Đăng nhập tài khoản khách (Module 1.1.2 – lượt tiếp theo).

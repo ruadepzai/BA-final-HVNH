@@ -1,12 +1,13 @@
 import { Button, Flex, Space, Switch, Tabs, Typography, theme } from 'antd';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ENABLE_DEMO_UI } from '@/constants/featureFlags';
 import { MESSAGES } from '@/constants/messages';
 import { useAuth } from '@/contexts/useAuth';
 import { CostumeInventoryTab } from './CostumeInventoryTab';
 import { CostumeListTab } from './CostumeListTab';
 
-const ENABLE_DEMO_CONTROLS = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
+const ENABLE_DEMO_CONTROLS = ENABLE_DEMO_UI;
 
 /**
  * Trang quản lý Mẫu trang phục (/admin/costumes) gồm 2 thẻ:

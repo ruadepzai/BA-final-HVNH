@@ -38,9 +38,8 @@ export interface ReconcileTransactionModalProps {
 }
 
 /**
- * 5.1.2 (SCR-5.1.2-02 & SCR-5.1.2-03) – Modal Chi tiết giao dịch & Xác nhận đối soát:
- * - Online bill: hiển thị ảnh bill (phóng to), thời điểm tải, số tiền cần thu, nội dung chuyển khoản đúng.
- * - Chuyển khoản tại quầy: hiển thị hình thức, người thu và thời gian thu thay cho ảnh bill.
+ * 5.1.2 (SCR-5.1.2-02 & SCR-5.1.2-03) – Modal Chi tiết giao dịch & Xác nhận đối soát (chỉ áp dụng cho đơn đặt trực tuyến):
+ * - Hiển thị ảnh bill (phóng to), thời điểm tải, số tiền cần thu, nội dung chuyển khoản đúng.
  * - Chỉ Kế toán (canPerformReconciliation = true) mới thấy nút "Khớp" & "Không khớp".
  * - Chủ cửa hàng chỉ xem (read-only).
  */
@@ -281,30 +280,11 @@ export function ReconcileTransactionModal({
                 </Tag>
               </Descriptions.Item>
               <Descriptions.Item label="Nguồn giao dịch">
-                {tx.source === 'ONLINE_BILL'
-                  ? 'Bill chuyển khoản trực tuyến'
-                  : MESSAGES.reconciliation.sourceCounterLabel}
+                Bill chuyển khoản trực tuyến
               </Descriptions.Item>
-
-              {tx.source === 'ONLINE_BILL' ? (
-                <Descriptions.Item label={MESSAGES.deposit.billUploadedAtLabel} span={2}>
-                  {tx.billUploadedAt ? formatDateTime(tx.billUploadedAt) : '—'}
-                </Descriptions.Item>
-              ) : (
-                <>
-                  <Descriptions.Item label={MESSAGES.payments.methodLabel}>
-                    {tx.paymentMethod
-                      ? MESSAGES.payments.methodLabels[tx.paymentMethod]
-                      : MESSAGES.payments.methodLabels.BANK_TRANSFER}
-                  </Descriptions.Item>
-                  <Descriptions.Item label={MESSAGES.payments.collectorLabel}>
-                    {tx.collectedByStaffName ?? '—'}
-                  </Descriptions.Item>
-                  <Descriptions.Item label={MESSAGES.payments.collectedAtLabel} span={2}>
-                    {tx.collectedAt ? formatDateTime(tx.collectedAt) : '—'}
-                  </Descriptions.Item>
-                </>
-              )}
+              <Descriptions.Item label={MESSAGES.deposit.billUploadedAtLabel} span={2}>
+                {tx.billUploadedAt ? formatDateTime(tx.billUploadedAt) : '—'}
+              </Descriptions.Item>
 
               {tx.reconciledByStaffName && (
                 <>
@@ -324,7 +304,7 @@ export function ReconcileTransactionModal({
               )}
             </Descriptions>
 
-            {tx.source === 'ONLINE_BILL' && tx.billImageUrl && (
+            {tx.billImageUrl && (
               <Flex vertical gap={token.paddingXS}>
                 <Typography.Text strong>Ảnh bill khách tải lên (bấm để phóng to):</Typography.Text>
                 <Image

@@ -70,7 +70,7 @@ export interface RecordPaymentResult {
  * - Kiểm tra số tiền nguyên > 0 & ≤ remainingAmount, hình thức Tiền mặt / Chuyển khoản.
  * - Cập nhật paidAmount & remainingAmount.
  * - Với đơn đặt trước tại quầy (COUNTER_PREORDER) đang Chờ cọc: nếu tổng thu ≥ scheduleDeposit → tự chuyển Đã đặt (4.2.6).
- * - Nếu hình thức Chuyển khoản tại quầy → tạo giao dịch Chưa đối soát ở 5.1.2 (không chặn đơn).
+ * - Khoản thu tại quầy (tiền mặt hoặc chuyển khoản) không tạo giao dịch đối soát ở 5.1.2 (chỉ đơn trực tuyến mới đối soát).
  */
 export async function recordOrderPayment(
   callerId: string,
@@ -121,31 +121,6 @@ export async function recordOrderPayment(
   const isPreorderDepositStage =
     order.orderType === 'COUNTER_PREORDER' && order.status === 'PENDING_DEPOSIT';
 
-  let reconciliationId: string | null = null;
-  if (payload.method === 'BANK_TRANSFER') {
-    reconciliationId = `rec-${mockDb.nextReconciliationSequence++}`;
-    mockDb.reconciliationTransactions.unshift({
-      id: reconciliationId,
-      orderId: order.id,
-      orderCode: order.orderCode,
-      source: 'COUNTER_TRANSFER',
-      expectedAmount: payload.amount,
-      transferContent: `${MESSAGES.orders.qr.transferContentPrefix} ${order.orderCode}`,
-      billImageUrl: null,
-      billUploadedAt: null,
-      paymentMethod: 'BANK_TRANSFER',
-      collectedByStaffName: `${caller.fullName} (${caller.employeeCode})`,
-      collectedAt: nowIso,
-      status: 'PENDING',
-      reconciledByStaffId: null,
-      reconciledByStaffCode: null,
-      reconciledByStaffName: null,
-      reconciledAt: null,
-      note: null,
-      createdAt: nowIso,
-    });
-  }
-
   const payment: PaymentRecord = {
     id: `pay-${mockDb.nextPaymentSequence++}`,
     orderId: order.id,
@@ -157,7 +132,7 @@ export async function recordOrderPayment(
     collectedByStaffCode: caller.employeeCode,
     collectedByStaffName: caller.fullName,
     isScheduleDeposit: isPreorderDepositStage,
-    reconciliationId,
+    reconciliationId: null,
   };
   mockDb.payments.unshift(payment);
 
@@ -315,13 +290,12 @@ export interface ReconcileTransactionPayload {
 }
 
 /**
- * 5.1.2 – Kế toán xác nhận kết quả đối soát (Khớp / Không khớp):
- * - Chỉ vai trò Kế toán (PERFORM_RECONCILIATION).
+ * 5.1.2 – Kế toán xác nhận kết quả đối soát (Khớp / Không khớp) cho đơn đặt trực tuyến:
+ * - Chỉ vai trò Kế toán (PERFORM_RECONCILIATION); chỉ áp dụng cho bill chuyển khoản của đơn trực tuyến (ONLINE_BILL).
  * - Nếu đã MATCHED → báo "Giao dịch đã được đối soát."
  * - Nếu MATCHED:
- *   + Với ONLINE_BILL của đơn Chờ xác nhận: kiểm tra đơn vẫn ở Chờ xác nhận, cộng scheduleDeposit vào paidAmount,
+ *   + Kiểm tra đơn vẫn ở Chờ xác nhận, cộng scheduleDeposit vào paidAmount,
  *     tạo PaymentRecord tương ứng, và tự chuyển đơn sang Đã đặt (4.2.6).
- *   + Với COUNTER_TRANSFER: chỉ đánh dấu đã đối soát (không cộng trùng tiền vì đã thu tại 5.1.1).
  * - Nếu MISMATCHED:
  *   + Bắt buộc ghi chú ≤ 500 ký tự (docs/04 STT 58: "Vui lòng nhập ghi chú.").
  *   + Đơn giữ nguyên Chờ xác nhận, không đổi tồn kho, không gửi thông báo tự động (docs/06 R14).
@@ -372,10 +346,8 @@ export async function reconcileTransaction(
     tx.reconciledByStaffName = caller.fullName;
     tx.reconciledAt = nowIso;
 
-    if (tx.source === 'ONLINE_BILL') {
-      order.reconciliationStatus = 'MISMATCHED';
-      order.reconciliationNote = trimmedNote;
-    }
+    order.reconciliationStatus = 'MISMATCHED';
+    order.reconciliationNote = trimmedNote;
 
     recordAuditLog({
       actorId: caller.id,
@@ -392,69 +364,50 @@ export async function reconcileTransaction(
     };
   }
 
-  // Nhánh MATCHED
-  if (tx.source === 'ONLINE_BILL') {
-    if (order.status !== 'PENDING_CONFIRMATION') {
-      throw new ServiceError('CONFLICT', MESSAGES.deposit.notPendingConfirmationError);
-    }
-
-    tx.status = 'MATCHED';
-    tx.note = null;
-    tx.reconciledByStaffId = caller.id;
-    tx.reconciledByStaffCode = caller.employeeCode;
-    tx.reconciledByStaffName = caller.fullName;
-    tx.reconciledAt = nowIso;
-
-    order.reconciliationStatus = 'MATCHED';
-    order.reconciliationNote = null;
-
-    // Ghi nhận khoản thu cọc giữ lịch tương ứng để tổng đã thu & số còn phải thanh toán nhất quán (4.3.3 & 5.1.1)
-    order.paidAmount += tx.expectedAmount;
-    order.remainingAmount = Math.max(0, order.totalAmount - order.paidAmount);
-
-    mockDb.payments.unshift({
-      id: `pay-${mockDb.nextPaymentSequence++}`,
-      orderId: order.id,
-      orderCode: order.orderCode,
-      amount: tx.expectedAmount,
-      method: 'BANK_TRANSFER',
-      collectedAt: nowIso,
-      collectedByStaffId: caller.id,
-      collectedByStaffCode: caller.employeeCode,
-      collectedByStaffName: caller.fullName,
-      isScheduleDeposit: true,
-      reconciliationId: tx.id,
-    });
-
-    recordAuditLog({
-      actorId: caller.id,
-      actorCode: caller.employeeCode,
-      actorName: caller.fullName,
-      eventType: 'RECONCILE_PAYMENT',
-      target: order.orderCode,
-      content: `Đối soát KHỚP cọc giữ lịch ${formatVndNumber(tx.expectedAmount)} đ của đơn ${order.orderCode}.`,
-    });
-
-    // Tự động chuyển đơn sang Đã đặt + tồn kho Đang giữ chỗ → Đã để riêng + TB-K1 (4.2.6)
-    confirmOrderBookedInternal(order, 'Đối soát Khớp bởi Kế toán');
-  } else {
-    // COUNTER_TRANSFER: tiền đã được cộng ở 5.1.1, Kế toán chỉ đánh dấu đã đối soát khớp với sao kê
-    tx.status = 'MATCHED';
-    tx.note = null;
-    tx.reconciledByStaffId = caller.id;
-    tx.reconciledByStaffCode = caller.employeeCode;
-    tx.reconciledByStaffName = caller.fullName;
-    tx.reconciledAt = nowIso;
-
-    recordAuditLog({
-      actorId: caller.id,
-      actorCode: caller.employeeCode,
-      actorName: caller.fullName,
-      eventType: 'RECONCILE_PAYMENT',
-      target: order.orderCode,
-      content: `Đối soát KHỚP khoản chuyển khoản tại quầy ${formatVndNumber(tx.expectedAmount)} đ của đơn ${order.orderCode}.`,
-    });
+  // Nhánh MATCHED (chỉ áp dụng cho đơn đặt trực tuyến ONLINE_BILL)
+  if (order.status !== 'PENDING_CONFIRMATION') {
+    throw new ServiceError('CONFLICT', MESSAGES.deposit.notPendingConfirmationError);
   }
+
+  tx.status = 'MATCHED';
+  tx.note = null;
+  tx.reconciledByStaffId = caller.id;
+  tx.reconciledByStaffCode = caller.employeeCode;
+  tx.reconciledByStaffName = caller.fullName;
+  tx.reconciledAt = nowIso;
+
+  order.reconciliationStatus = 'MATCHED';
+  order.reconciliationNote = null;
+
+  // Ghi nhận khoản thu cọc giữ lịch tương ứng để tổng đã thu & số còn phải thanh toán nhất quán (4.3.3 & 5.1.1)
+  order.paidAmount += tx.expectedAmount;
+  order.remainingAmount = Math.max(0, order.totalAmount - order.paidAmount);
+
+  mockDb.payments.unshift({
+    id: `pay-${mockDb.nextPaymentSequence++}`,
+    orderId: order.id,
+    orderCode: order.orderCode,
+    amount: tx.expectedAmount,
+    method: 'BANK_TRANSFER',
+    collectedAt: nowIso,
+    collectedByStaffId: caller.id,
+    collectedByStaffCode: caller.employeeCode,
+    collectedByStaffName: caller.fullName,
+    isScheduleDeposit: true,
+    reconciliationId: tx.id,
+  });
+
+  recordAuditLog({
+    actorId: caller.id,
+    actorCode: caller.employeeCode,
+    actorName: caller.fullName,
+    eventType: 'RECONCILE_PAYMENT',
+    target: order.orderCode,
+    content: `Đối soát KHỚP cọc giữ lịch ${formatVndNumber(tx.expectedAmount)} đ của đơn ${order.orderCode}.`,
+  });
+
+  // Tự động chuyển đơn sang Đã đặt + tồn kho Đang giữ chỗ → Đã để riêng + TB-K1 (4.2.6)
+  confirmOrderBookedInternal(order, 'Đối soát Khớp bởi Kế toán');
 
   return {
     transaction: { ...tx },

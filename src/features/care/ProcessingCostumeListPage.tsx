@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DataTable, SearchInput } from '@/components';
 import { SUGGESTED_COSTUME_SIZES } from '@/constants/costumes';
 import { MESSAGES } from '@/constants/messages';
+import { ENABLE_DEMO_UI } from '@/constants/featureFlags';
 import { useAuth } from '@/contexts/useAuth';
 import { getProcessingCostumes } from '@/services/careService';
 import { DEFAULT_COSTUME_PAGE_SIZE } from '@/services/costumeService';
@@ -28,7 +29,7 @@ interface AppliedFilter {
   size: string | 'ALL';
 }
 
-const ENABLE_DEMO_CONTROLS = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
+const ENABLE_DEMO_CONTROLS = ENABLE_DEMO_UI;
 
 /**
  * 3.2.2 & 3.2.1 – Màn hình Danh sách trang phục đang xử lý:

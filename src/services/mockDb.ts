@@ -2062,14 +2062,14 @@ function buildInitialPayments(orders: RentalOrderRecord[]): PaymentRecord[] {
       id: 'pay-3',
       orderId: o102.id,
       orderCode: o102.orderCode,
-      amount: o102.paidAmount, // 750.000 đ (chuyển khoản tại quầy — chờ Kế toán đối soát)
+      amount: o102.paidAmount, // 750.000 đ (chuyển khoản tại quầy — không cần đối soát 5.1.2)
       method: 'BANK_TRANSFER',
       collectedAt: isoFromNowHours(-19),
       collectedByStaffId: 'staff-3',
       collectedByStaffCode: 'NV0003',
       collectedByStaffName: 'Nguyễn Minh Anh',
       isScheduleDeposit: true,
-      reconciliationId: 'rec-3',
+      reconciliationId: null,
     });
   }
   if (o103) {
@@ -2140,7 +2140,6 @@ function buildInitialReconciliationTransactions(
 ): ReconciliationTransaction[] {
   const byCode = (code: string) => orders.find((o) => o.orderCode === code);
   const o101 = byCode('DT000101');
-  const o102 = byCode('DT000102');
   const o107 = byCode('DT000107');
   const o110 = byCode('DT000110');
 
@@ -2165,28 +2164,6 @@ function buildInitialReconciliationTransactions(
       reconciledAt: null,
       note: null,
       createdAt: o107.billUploadedAt ?? isoFromNowMinutes(-90),
-    });
-  }
-  if (o102) {
-    list.push({
-      id: 'rec-3',
-      orderId: o102.id,
-      orderCode: o102.orderCode,
-      source: 'COUNTER_TRANSFER',
-      expectedAmount: o102.scheduleDeposit,
-      transferContent: `ĐĐ ${o102.orderCode}`,
-      billImageUrl: null,
-      billUploadedAt: null,
-      paymentMethod: 'BANK_TRANSFER',
-      collectedByStaffName: 'Nguyễn Minh Anh (NV0003)',
-      collectedAt: isoFromNowHours(-19),
-      status: 'PENDING',
-      reconciledByStaffId: null,
-      reconciledByStaffCode: null,
-      reconciledByStaffName: null,
-      reconciledAt: null,
-      note: null,
-      createdAt: isoFromNowHours(-19),
     });
   }
   if (o110) {

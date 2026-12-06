@@ -13,6 +13,7 @@ import type { ColumnsType } from 'antd/es/table';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DataTable, SearchInput } from '@/components';
+import { ENABLE_DEMO_UI } from '@/constants/featureFlags';
 import { MESSAGES } from '@/constants/messages';
 import { useAuth } from '@/contexts/useAuth';
 import {
@@ -23,7 +24,7 @@ import {
 import { ServiceError } from '@/services/delay';
 import { MAX_SEARCH_KEYWORD_LENGTH } from '@/utils/validation';
 
-const ENABLE_DEMO_CONTROLS = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
+const ENABLE_DEMO_CONTROLS = ENABLE_DEMO_UI;
 
 /**
  * 1.1.6 (SCR-1.1.6-01) – Màn hình Tìm kiếm & Danh sách Hồ sơ khách hàng (nội bộ):
