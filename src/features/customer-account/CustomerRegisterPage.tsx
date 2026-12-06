@@ -80,6 +80,18 @@ export default function CustomerRegisterPage() {
             form={form}
             layout="vertical"
             requiredMark
+            validateTrigger="onSubmit"
+            onValuesChange={(changedValues) => {
+              const changedNames = Object.keys(changedValues) as (keyof RegisterFormValues)[];
+              if (changedNames.length > 0) {
+                form.setFields(
+                  changedNames.map((name) => ({
+                    name,
+                    errors: [],
+                  })),
+                );
+              }
+            }}
             onFinish={(vals) => void handleFinish(vals)}
           >
             <Form.Item
@@ -165,6 +177,7 @@ export default function CustomerRegisterPage() {
               <PasswordInput
                 showRuleHint
                 placeholder="Nhập mật khẩu"
+                autoComplete="new-password"
                 disabled={submitting}
               />
             </Form.Item>
@@ -195,6 +208,7 @@ export default function CustomerRegisterPage() {
             >
               <PasswordInput
                 placeholder="Nhập lại mật khẩu"
+                autoComplete="new-password"
                 disabled={submitting}
               />
             </Form.Item>
