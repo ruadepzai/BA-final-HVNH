@@ -25,6 +25,13 @@ import { mockDb } from './mockDb';
 // TODO(open-question): Page size mặc định chưa chốt trong tài liệu (docs/OPEN_QUESTIONS.md mục 6).
 export const DEFAULT_STAFF_PAGE_SIZE = 10;
 
+/**
+ * Xem trước mã nhân viên tiếp theo (NVxxxx) sẽ được cấp khi tạo tài khoản mới.
+ */
+export function getNextEmployeeCodeSync(): string {
+  return `NV${String(mockDb.nextStaffSequence).padStart(4, '0')}`;
+}
+
 function toStaffView(account: StaffAccount): StaffAccountView {
   return {
     id: account.id,

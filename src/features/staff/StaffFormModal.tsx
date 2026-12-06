@@ -10,6 +10,7 @@ import {
 } from '@/constants/departments';
 import { MESSAGES } from '@/constants/messages';
 import { ServiceError } from '@/services/delay';
+import { getNextEmployeeCodeSync } from '@/services/staffService';
 import type { DepartmentCode, StaffRoleCode } from '@/types/auth';
 import type {
   CreateStaffPayload,
@@ -51,6 +52,7 @@ export function StaffFormModal({
   const [form] = Form.useForm<StaffFormValues>();
   const [submitting, setSubmitting] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
+  const [nextEmployeeCode, setNextEmployeeCode] = useState<string>(() => getNextEmployeeCodeSync());
   const selectedDepartment = Form.useWatch('department', form);
 
   const isEditMode = Boolean(editingStaff);
@@ -67,6 +69,7 @@ export function StaffFormModal({
         role: editingStaff.role,
       });
     } else {
+      setNextEmployeeCode(getNextEmployeeCodeSync());
       form.resetFields();
     }
   }, [open, editingStaff, form]);
@@ -209,7 +212,7 @@ export function StaffFormModal({
               value={
                 isEditMode && editingStaff
                   ? editingStaff.employeeCode
-                  : MESSAGES.staff.form.autoCodeDisplay
+                  : nextEmployeeCode
               }
               disabled
               readOnly
