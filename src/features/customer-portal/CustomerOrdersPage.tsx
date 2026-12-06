@@ -101,7 +101,7 @@ export default function CustomerOrdersPage() {
 
                   <Flex vertical align="end" gap={4}>
                     <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-                      Tổng tiền thuê
+                      {MESSAGES.customerPortal.myOrdersTotalLabel}
                     </Typography.Text>
                     <Typography.Text
                       strong

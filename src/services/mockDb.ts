@@ -1633,8 +1633,8 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       receiverName: 'Nguyễn Thảo Linh',
       receiverPhone: '0988123456',
       deliveryAddress: '45 Lý Thường Kiệt, Quận Hoàn Kiếm, Hà Nội',
-      expectedPickupAt: isoStoreTime(2, 10, 0),
-      expectedReturnAt: isoStoreTime(5, 10, 0),
+      expectedPickupAt: isoStoreTime(3, 10, 0),
+      expectedReturnAt: isoStoreTime(6, 10, 0),
       paidAmount: 0, // AC 4.1.7 AC3.2: Chờ xác nhận Đã thu = 0 đến khi Kế toán đối soát Khớp
       holdExpiresAt: null,
       billImageUrl: mockBillSvg,
@@ -1880,8 +1880,8 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       receiverName: 'Nguyễn Thảo Linh',
       receiverPhone: '0988123456',
       deliveryAddress: null,
-      expectedPickupAt: isoStoreTime(3, 10, 0),
-      expectedReturnAt: isoStoreTime(5, 10, 0),
+      expectedPickupAt: isoStoreTime(1, 10, 0),
+      expectedReturnAt: isoStoreTime(3, 10, 0),
       paidAmount: 0,
       holdExpiresAt: null,
       billImageUrl: null,
@@ -1889,7 +1889,7 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       reconciliationNote: null,
       cancelReason: 'Quá 3 giờ chưa tải bill',
       cancelledBy: 'Hệ thống',
-      cancelledAt: isoStoreTime(-1, 16, 30),
+      cancelledAt: isoFromNowHours(-12),
       createdByStaffCode: null,
       createdByStaffName: null,
       items: [
@@ -1912,7 +1912,7 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       returnByStaffCode: null,
       returnByStaffName: null,
       returnNote: null,
-      createdAt: isoStoreTime(-1, 13, 30),
+      createdAt: isoFromNowHours(-15),
     }),
     // 18 đơn bổ sung (DT000113 – DT000130) phục vụ kiểm thử phân trang (20 dòng/trang) ở danh sách đơn thuê nội bộ
     ...[
@@ -2269,7 +2269,7 @@ function buildInitialCustomerNotifications(
       code: 'TB-K2',
       title: 'Đơn đã hủy do hết hạn giữ chỗ',
       content: `Đơn ${o112.orderCode} đã bị hủy do quá 3 giờ chưa tải bill. Bạn có thể tạo đơn mới nếu còn nhu cầu.`,
-      createdAt: isoStoreTime(-1, 16, 30),
+      createdAt: o112.cancelledAt ?? isoFromNowHours(-12),
       isRead: false,
       targetPath: `/my-orders/${o112.id}`,
       dedupKey: `TB-K2:${o112.id}`,

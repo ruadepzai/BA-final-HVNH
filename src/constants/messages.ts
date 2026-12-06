@@ -495,6 +495,7 @@ export const MESSAGES = {
     viewPendingDepositOrderLink: 'Xem đơn Chờ cọc',
     myOrdersTitle: 'Đơn của tôi',
     myOrdersEmpty: 'Chưa có đơn thuê. Các đơn đã tạo sẽ hiển thị tại đây.',
+    myOrdersTotalLabel: 'Tổng',
     andMoreModels: (count: number) => `và ${count} mẫu khác`,
     orderDetailTitle: 'Chi tiết đơn thuê',
     orderAccessDenied: 'Bạn không có quyền xem đơn thuê này.',
