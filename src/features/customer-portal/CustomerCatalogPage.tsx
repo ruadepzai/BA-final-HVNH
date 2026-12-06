@@ -75,7 +75,6 @@ export default function CustomerCatalogPage() {
   const [items, setItems] = useState<CustomerCatalogItemView[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
   const [totalInCategory, setTotalInCategory] = useState(0);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -110,7 +109,6 @@ export default function CustomerCatalogPage() {
         setItems(res.items);
         setPage(res.page);
         setTotalPages(res.totalPages);
-        setTotalItems(res.total);
         setTotalInCategory(res.totalInCategory);
       } catch (err) {
         setLoadError(err instanceof Error ? err.message : MESSAGES.common.loadError);
@@ -340,7 +338,6 @@ export default function CustomerCatalogPage() {
             <PaginationBar
               page={page}
               totalPages={totalPages}
-              totalItems={totalItems}
               onPageChange={(nextPage) => setPage(nextPage)}
             />
           )}

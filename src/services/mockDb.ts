@@ -1916,11 +1916,12 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
     }),
     // 18 đơn bổ sung (DT000113 – DT000130) phục vụ kiểm thử phân trang (20 dòng/trang) ở danh sách đơn thuê nội bộ
     ...[
-      { seq: 113, custIdx: 2, costumeId: 'costume-9', size: 'S', dayOffset: 1, days: 2, hour: 11, status: 'BOOKED' as const, orderType: 'ONLINE' as const, delivery: false },
+      // Đơn Đang thuê nhận trong ngày hôm nay để hiện ngay trang 1 Danh sách đơn thuê nội bộ (lọc mặc định từ hôm nay)
+      { seq: 113, custIdx: 2, costumeId: 'costume-9', size: 'S', dayOffset: 0, days: 2, hour: 10, status: 'RENTING' as const, orderType: 'COUNTER_DIRECT' as const, delivery: false },
       { seq: 114, custIdx: 3, costumeId: 'costume-10', size: 'M', dayOffset: 2, days: 2, hour: 9, status: 'BOOKED' as const, orderType: 'COUNTER_PREORDER' as const, delivery: false },
       { seq: 115, custIdx: 4, costumeId: 'costume-11', size: 'L', dayOffset: 2, days: 3, hour: 15, status: 'BOOKED' as const, orderType: 'ONLINE' as const, delivery: true },
-      // Đơn Đang thuê của KH0001 để màn Đơn của tôi hiển thị đủ tất cả trạng thái (Đã đặt, Chờ xác nhận, Đang thuê, Đã trả, Đã hủy)
-      { seq: 116, custIdx: 0, costumeId: 'costume-12', size: 'S', dayOffset: -1, days: 3, hour: 10, status: 'RENTING' as const, orderType: 'ONLINE' as const, delivery: false },
+      // Đơn Đang thuê của KH0001 (nhận hôm nay) để cả màn Đơn của tôi và trang 1 Đơn thuê nội bộ đều có trạng thái Đang thuê
+      { seq: 116, custIdx: 0, costumeId: 'costume-12', size: 'S', dayOffset: 0, days: 3, hour: 9, status: 'RENTING' as const, orderType: 'ONLINE' as const, delivery: false },
       { seq: 117, custIdx: 1, costumeId: 'costume-13', size: 'M', dayOffset: 4, days: 2, hour: 14, status: 'BOOKED' as const, orderType: 'COUNTER_PREORDER' as const, delivery: true },
       { seq: 118, custIdx: 2, costumeId: 'costume-14', size: 'S', dayOffset: 5, days: 2, hour: 9, status: 'BOOKED' as const, orderType: 'ONLINE' as const, delivery: false },
       { seq: 119, custIdx: 3, costumeId: 'costume-15', size: 'M', dayOffset: 6, days: 1, hour: 16, status: 'BOOKED' as const, orderType: 'COUNTER_PREORDER' as const, delivery: false },
