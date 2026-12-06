@@ -308,6 +308,22 @@ export async function getCostumeDetail(
   return buildCostumeListItemView(model);
 }
 
+/**
+ * Kiểm tra đồng bộ tên mẫu trang phục đã tồn tại chưa (không phân biệt hoa/thường và dấu)
+ * để báo lỗi realtime ngay khi người dùng nhập tên mẫu.
+ */
+export function isCostumeNameDuplicatedSync(
+  name: string,
+  excludeCostumeId?: string,
+): boolean {
+  const trimmed = name.trim();
+  if (!trimmed) return false;
+  const normalizedNew = normalizeVietnameseText(trimmed);
+  return mockDb.costumeModels.some(
+    (c) => c.id !== excludeCostumeId && normalizeVietnameseText(c.name) === normalizedNew,
+  );
+}
+
 function validateCostumePayload(
   payload: CreateCostumePayload,
   excludeCostumeId?: string,
@@ -319,14 +335,8 @@ function validateCostumePayload(
     fieldErrors.name = MESSAGES.costumes.form.nameRequired;
   } else if (trimmedName.length > MAX_COSTUME_NAME_LENGTH) {
     fieldErrors.name = MESSAGES.costumes.form.nameMaxLength;
-  } else {
-    const normalizedNew = normalizeVietnameseText(trimmedName);
-    const duplicated = mockDb.costumeModels.some(
-      (c) => c.id !== excludeCostumeId && normalizeVietnameseText(c.name) === normalizedNew,
-    );
-    if (duplicated) {
-      fieldErrors.name = MESSAGES.costumes.form.nameDuplicated;
-    }
+  } else if (isCostumeNameDuplicatedSync(trimmedName, excludeCostumeId)) {
+    fieldErrors.name = MESSAGES.costumes.form.nameDuplicated;
   }
 
   if (!payload.category || !ALL_ADMIN_COSTUME_CATEGORIES.includes(payload.category)) {

@@ -35,6 +35,7 @@ import { useAuth } from '@/contexts/useAuth';
 import {
   createCostumeModel,
   getCostumeDetail,
+  isCostumeNameDuplicatedSync,
   updateCostumeModel,
 } from '@/services/costumeService';
 import { ServiceError } from '@/services/delay';
@@ -261,6 +262,8 @@ export default function CostumeFormPage({ mode }: CostumeFormPageProps) {
       fieldErrors.name = MESSAGES.costumes.form.nameRequired;
     } else if (trimmedName.length > MAX_COSTUME_NAME_LENGTH) {
       fieldErrors.name = MESSAGES.costumes.form.nameMaxLength;
+    } else if (isCostumeNameDuplicatedSync(trimmedName, isEdit ? id : undefined)) {
+      fieldErrors.name = MESSAGES.costumes.form.nameDuplicated;
     }
 
     if (!values.category) {
@@ -440,6 +443,18 @@ export default function CostumeFormPage({ mode }: CostumeFormPageProps) {
                 required: true,
                 whitespace: true,
                 message: MESSAGES.costumes.form.nameRequired,
+              },
+              {
+                validator: async (_, value: string | undefined) => {
+                  const trimmed = (value ?? '').trim();
+                  if (!trimmed) return;
+                  if (trimmed.length > MAX_COSTUME_NAME_LENGTH) {
+                    throw new Error(MESSAGES.costumes.form.nameMaxLength);
+                  }
+                  if (isCostumeNameDuplicatedSync(trimmed, isEdit ? id : undefined)) {
+                    throw new Error(MESSAGES.costumes.form.nameDuplicated);
+                  }
+                },
               },
             ]}
           >
