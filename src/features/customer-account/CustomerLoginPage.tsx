@@ -108,6 +108,19 @@ export default function CustomerLoginPage() {
               form={form}
               layout="vertical"
               requiredMark
+              validateTrigger="onSubmit"
+              onValuesChange={(changedValues) => {
+                setBannerError(null);
+                const changedNames = Object.keys(changedValues) as (keyof LoginFormValues)[];
+                if (changedNames.length > 0) {
+                  form.setFields(
+                    changedNames.map((name) => ({
+                      name,
+                      errors: [],
+                    })),
+                  );
+                }
+              }}
               onFinish={(vals) => void handleFinish(vals)}
             >
               <Form.Item
