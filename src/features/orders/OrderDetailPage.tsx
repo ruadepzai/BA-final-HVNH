@@ -152,8 +152,9 @@ export default function OrderDetailPage() {
 
   const showReturnButton = canReturn && order.status === 'RENTING';
 
-  // AC 4.3.6 AC2 & Lead chốt: Chỉ NV Kinh doanh, Trưởng BP Kinh doanh, Chủ cửa hàng mới in được phiếu ở trạng thái Đã đặt
-  const showPrintButton = canPrintSlip && order.status === 'BOOKED';
+  // AC 4.3.6: NV Kinh doanh, Trưởng BP Kinh doanh, Chủ cửa hàng in được phiếu ở trạng thái Đã đặt và Đang thuê
+  const showPrintButton =
+    canPrintSlip && (order.status === 'BOOKED' || order.status === 'RENTING');
 
   const costumeColumns: ColumnsType<OrderCostumeLine> = [
     {
