@@ -316,19 +316,26 @@ export default function CustomerOrderDetailPage() {
                 <QrDepositBox
                   orderCode={order.orderCode}
                   scheduleDeposit={order.scheduleDeposit}
+                  subtitle={
+                    order.orderType === 'COUNTER_PREORDER'
+                      ? MESSAGES.orders.qr.counterPreorderInstruction
+                      : undefined
+                  }
                   expired={isHoldExpired}
                 />
 
                 {!isHoldExpired && (
                   <Card size="small">
                     <Flex vertical gap={token.paddingSM}>
-                      <Button
-                        type="primary"
-                        block
-                        onClick={() => setUploadBillOpen(true)}
-                      >
-                        {MESSAGES.customerPortal.uploadBillButton}
-                      </Button>
+                      {order.orderType === 'ONLINE' && (
+                        <Button
+                          type="primary"
+                          block
+                          onClick={() => setUploadBillOpen(true)}
+                        >
+                          {MESSAGES.customerPortal.uploadBillButton}
+                        </Button>
+                      )}
 
                       <Button
                         type="primary"

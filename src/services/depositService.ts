@@ -179,6 +179,9 @@ export async function uploadOrderBill(
   }
 
   // Kiểm tra file trước khi kiểm tra trạng thái? Không — theo BPMN 4.2.4 Bước 4 kiểm tra trạng thái & hạn giữ chỗ trước
+  if (order.orderType !== 'ONLINE') {
+    throw new ServiceError('CONFLICT', MESSAGES.deposit.notPendingDepositUploadError);
+  }
   if (order.status === 'CANCELLED') {
     throw new ServiceError('CONFLICT', MESSAGES.deposit.expiredUploadError);
   }

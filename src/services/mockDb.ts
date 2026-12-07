@@ -1291,8 +1291,9 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
 
   // Tất cả mốc nhận/trả dự kiến nằm gọn trong giờ mở cửa 08:30 – 20:30
   const order101Pickup = isoStoreTime(0, 14, 0);
-  const order101Return = isoStoreTime(2, 14, 0); // 48h -> 2 ngày
-  // MTP0001-M x2 (300k*2*2=1.200k, dep 3.000k) + MTP0002-S x1 (450k*1*2=900k, dep 2.800k) => rent 2.100k + dep 5.800k = 7.900k
+  const order101Return = isoStoreTime(5, 14, 0); // 120h -> 5 ngày
+  // MTP0001-M x2 (300k*2*5=3.000k, dep 3.000k) + MTP0002-S x1 (450k*1*5=2.250k, dep 2.800k)
+  // => rent 5.250k, chiết khấu -500k (10%, tối đa 500k), sau CK 4.750k, cọc giữ lịch 2.375k, tổng 10.550k
   const order102Pickup = isoStoreTime(1, 10, 0);
   const order102Return = isoStoreTime(3, 10, 0); // 2 ngày
   // MTP0001-S x1 (300k*2=600k, dep 1.500k) + MTP0002-M x1 (450k*2=900k, dep 2.800k) => rent 1.500k + dep 4.300k = 5.800k; paid scheduleDeposit 750k -> còn 5.050k
@@ -1313,9 +1314,10 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       deliveryAddress: null,
       expectedPickupAt: order101Pickup,
       expectedReturnAt: order101Return,
-      paidAmount: 7900000, // Đã thanh toán đủ 100% -> Còn phải thanh toán = 0 đ (giao được ngay ở 6.1.1)
+      paidAmount: 10550000, // Đã thanh toán đủ 100% (có chiết khấu 500.000 đ) -> Còn phải thanh toán = 0 đ
       holdExpiresAt: null,
       billImageUrl: mockBillSvg,
+      billUploadedAt: isoFromNowHours(-23.5),
       reconciliationStatus: 'MATCHED',
       reconciliationNote: null,
       cancelReason: null,
@@ -1487,6 +1489,7 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       paidAmount: 6550000,
       holdExpiresAt: null,
       billImageUrl: mockBillSvg,
+      billUploadedAt: isoFromNowHours(-95),
       reconciliationStatus: 'MATCHED',
       reconciliationNote: null,
       cancelReason: null,
@@ -1544,6 +1547,7 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       paidAmount: 6600000,
       holdExpiresAt: null,
       billImageUrl: mockBillSvg,
+      billUploadedAt: isoFromNowHours(-119),
       reconciliationStatus: 'MATCHED',
       reconciliationNote: null,
       cancelReason: null,
@@ -1715,19 +1719,19 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       returnNote: null,
       createdAt: isoFromNowHours(-10),
     }),
-    // Đơn đặt trước tại quầy Chờ cọc (khớp held=1 của MTP0003-XL) — kiểm thử 5.1.1 + 4.2.6
+    // Đơn đặt trước tại quầy Chờ cọc của KH0001 (khách có tài khoản: hiện QR + nút Hủy đơn, ẩn nút Tải bill; khớp held=1 của MTP0003-XL)
     buildSeededOrder({
       id: 'order-109',
       orderCode: 'DT000109',
       orderType: 'COUNTER_PREORDER',
       status: 'PENDING_DEPOSIT',
-      customerId: 'cus-3',
-      customerCode: 'KH0003',
-      customerName: 'Lê Hoàng Yến',
-      customerPhone: '0966345678',
+      customerId: 'cus-1',
+      customerCode: 'KH0001',
+      customerName: 'Nguyễn Thảo Linh',
+      customerPhone: '0988123456',
       pickupMethod: 'AT_STORE',
-      receiverName: 'Lê Hoàng Yến',
-      receiverPhone: '0966345678',
+      receiverName: 'Nguyễn Thảo Linh',
+      receiverPhone: '0988123456',
       deliveryAddress: null,
       expectedPickupAt: isoStoreTime(1, 15, 0),
       expectedReturnAt: isoStoreTime(3, 15, 0), // 48h -> 2 ngày; 350k*2=700k, cọc giữ lịch 350k, cọc bảo đảm 2.200k
@@ -1818,11 +1822,11 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       returnNote: null,
       createdAt: isoFromNowHours(-4),
     }),
-    // Đơn Đã trả của KH0001 (bổ sung theo yêu cầu Lead để khách thấy đầy đủ trạng thái Đã trả ở Đơn của tôi)
+    // Đơn Đã trả KHÔNG bill của KH0001 (đơn thuê trực tiếp tại quầy)
     buildSeededOrder({
       id: 'order-111',
       orderCode: 'DT000111',
-      orderType: 'ONLINE',
+      orderType: 'COUNTER_DIRECT',
       status: 'RETURNED',
       customerId: 'cus-1',
       customerCode: 'KH0001',
@@ -1836,14 +1840,15 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       expectedReturnAt: isoStoreTime(-3, 10, 0), // 48h -> 2 ngày; 280k*2=560k + dep 1.400k = 1.960k
       paidAmount: 1960000,
       holdExpiresAt: null,
-      billImageUrl: mockBillSvg,
-      reconciliationStatus: 'MATCHED',
+      billImageUrl: null,
+      billUploadedAt: null,
+      reconciliationStatus: null,
       reconciliationNote: null,
       cancelReason: null,
       cancelledBy: null,
       cancelledAt: null,
-      createdByStaffCode: null,
-      createdByStaffName: null,
+      createdByStaffCode: 'NV0003',
+      createdByStaffName: 'Nguyễn Minh Anh',
       items: [
         {
           id: 'line-111-1',
@@ -1914,6 +1919,55 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
       returnNote: null,
       createdAt: isoFromNowHours(-15),
     }),
+    // Đơn Đã hủy CÓ BILL của KH0001 (đã tải bill -> Chờ xác nhận -> Tiệm duyệt hủy)
+    buildSeededOrder({
+      id: 'order-131',
+      orderCode: 'DT000131',
+      orderType: 'ONLINE',
+      status: 'CANCELLED',
+      customerId: 'cus-1',
+      customerCode: 'KH0001',
+      customerName: 'Nguyễn Thảo Linh',
+      customerPhone: '0988123456',
+      pickupMethod: 'AT_STORE',
+      receiverName: 'Nguyễn Thảo Linh',
+      receiverPhone: '0988123456',
+      deliveryAddress: null,
+      expectedPickupAt: isoStoreTime(3, 10, 0),
+      expectedReturnAt: isoStoreTime(5, 10, 0),
+      paidAmount: 0,
+      holdExpiresAt: null,
+      billImageUrl: mockBillSvg,
+      billUploadedAt: isoFromNowHours(-6),
+      reconciliationStatus: 'MISMATCHED',
+      reconciliationNote: 'Khách chuyển thiếu tiền cọc giữ lịch và đề nghị hủy đơn.',
+      cancelReason: 'Khách chuyển thiếu cọc và yêu cầu hủy đơn',
+      cancelledBy: 'Nguyễn Lan Anh (NV0001)',
+      cancelledAt: isoFromNowHours(-5),
+      createdByStaffCode: null,
+      createdByStaffName: null,
+      items: [
+        {
+          id: 'line-131-1',
+          costumeId: 'costume-5',
+          costumeCode: 'MTP0005',
+          costumeName: 'Áo dài cưới ren trắng đính ngọc trai',
+          size: 'M',
+          quantity: 1,
+          unitPricePerDay: 420000,
+          unitDeposit: 2500000,
+          thumbnailUrl: thumb('costume-5'),
+        },
+      ],
+      actualHandoverAt: null,
+      handoverByStaffCode: null,
+      handoverByStaffName: null,
+      actualReturnAt: null,
+      returnByStaffCode: null,
+      returnByStaffName: null,
+      returnNote: null,
+      createdAt: isoFromNowHours(-7),
+    }),
     // 18 đơn bổ sung (DT000113 – DT000130) phục vụ kiểm thử phân trang (20 dòng/trang) ở danh sách đơn thuê nội bộ
     ...[
       // Đơn Đang thuê nhận trong ngày hôm nay để hiện ngay trang 1 Danh sách đơn thuê nội bộ (lọc mặc định từ hôm nay)
@@ -1976,7 +2030,16 @@ function buildInitialOrders(costumes: CostumeModel[]): RentalOrderRecord[] {
         expectedReturnAt: returnAt,
         paidAmount: paid,
         holdExpiresAt: null,
-        billImageUrl: null,
+        billImageUrl:
+          spec.orderType === 'ONLINE' &&
+          (spec.status === 'BOOKED' || spec.status === 'RENTING' || spec.status === 'RETURNED')
+            ? mockBillSvg
+            : null,
+        billUploadedAt:
+          spec.orderType === 'ONLINE' &&
+          (spec.status === 'BOOKED' || spec.status === 'RENTING' || spec.status === 'RETURNED')
+            ? isoFromNowHours(-36)
+            : null,
         reconciliationStatus:
           spec.status === 'BOOKED' || spec.status === 'RENTING' || spec.status === 'RETURNED'
             ? 'MATCHED'
@@ -2218,9 +2281,10 @@ function buildInitialCancelRequests(
   orders: RentalOrderRecord[],
 ): CancelRequestRecord[] {
   const o110 = orders.find((o) => o.orderCode === 'DT000110');
-  if (!o110) return [];
-  return [
-    {
+  const o102 = orders.find((o) => o.orderCode === 'DT000102');
+  const list: CancelRequestRecord[] = [];
+  if (o110) {
+    list.push({
       id: 'cancel-req-1',
       orderId: o110.id,
       orderCode: o110.orderCode,
@@ -2239,8 +2303,31 @@ function buildInitialCancelRequests(
       reviewedAt: null,
       reviewReason: null,
       depositHandlingNote: null,
-    },
-  ];
+    });
+  }
+  if (o102) {
+    list.push({
+      id: 'cancel-req-2',
+      orderId: o102.id,
+      orderCode: o102.orderCode,
+      orderStatusAtRequest: 'BOOKED',
+      customerName: o102.customerName,
+      scheduleDepositPaid: o102.paidAmount,
+      reason: 'Khách báo bận đột xuất muốn hủy đơn sát ngày nhận.',
+      status: 'REJECTED',
+      proposedByStaffId: 'staff-3',
+      proposedByStaffCode: 'NV0003',
+      proposedByStaffName: 'Nguyễn Minh Anh',
+      proposedAt: isoFromNowHours(-5),
+      reviewedByStaffId: 'staff-1',
+      reviewedByStaffCode: 'NV0001',
+      reviewedByStaffName: 'Nguyễn Lan Anh',
+      reviewedAt: isoFromNowHours(-4),
+      reviewReason: 'Đơn đã để riêng sát lịch nhận, liên hệ tư vấn khách giữ lịch hoặc đổi khung giờ nhận.',
+      depositHandlingNote: null,
+    });
+  }
+  return list;
 }
 
 function buildInitialCustomerNotifications(
@@ -2298,10 +2385,10 @@ export const mockDb = {
   nextCustomerSequence: 6,
   nextCostumeSequence: initialCostumes.length + 1,
   nextInventorySequence: initialInventories.length + 1,
-  nextOrderSequence: 131,
+  nextOrderSequence: 132,
   nextPaymentSequence: 8,
   nextReconciliationSequence: 5,
-  nextCancelRequestSequence: 2,
+  nextCancelRequestSequence: 3,
   nextNotificationSequence: 10,
   notificationsByRole: {
     ACCOUNTANT: [
@@ -2359,4 +2446,28 @@ export function getNotificationsForStaff(
     return mockDb.notificationsByRole.WAREHOUSE_STAFF ?? [];
   }
   return [];
+}
+
+// Helper gọn cho Console (F12) phục vụ chụp ảnh 2 trạng thái tranh chấp tức thời (không hiển thị trên UI)
+if (typeof window !== 'undefined') {
+  const demoApi = {
+    markOrderNotPending: (orderCode: string) => {
+      const target = mockDb.orders.find((o) => o.orderCode === orderCode);
+      if (!target) return false;
+      target.status = 'PENDING_CONFIRMATION';
+      target.holdExpiresAt = null;
+      return true;
+    },
+    setAvailableStock: (costumeCode: string, size: string, available: number) => {
+      const model = mockDb.costumeModels.find((m) => m.code === costumeCode);
+      if (!model) return false;
+      const inv = mockDb.inventories.find(
+        (row) => row.costumeId === model.id && row.size.toLowerCase() === size.toLowerCase(),
+      );
+      if (!inv) return false;
+      inv.available = Math.max(0, available);
+      return true;
+    },
+  };
+  (window as unknown as { __tddDemo?: typeof demoApi }).__tddDemo = demoApi;
 }

@@ -619,6 +619,8 @@ export const MESSAGES = {
       title: 'Thanh toán cọc giữ lịch',
       instruction:
         'Sau khi chuyển khoản, hãy tải bill lên đơn trước khi hết thời gian giữ chỗ.',
+      counterPreorderInstruction:
+        'Quét mã QR để chuyển khoản cọc giữ lịch hoặc thanh toán trực tiếp tại quầy trước khi hết thời gian giữ chỗ.',
       amountLabel: 'Số tiền cọc giữ lịch:',
       contentLabel: 'Nội dung chuyển khoản:',
       orderCodeLabel: 'Mã đơn:',
